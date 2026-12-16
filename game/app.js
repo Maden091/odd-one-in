@@ -1,661 +1,488 @@
-import { sound } from './audio.js';
-import { SCENES, SCENE_H, SCENE_W } from './scenes.js';
+import { WORLDS } from './scenes.js';
+import { SoundEngine } from './audio.js';
 
-const ROUND_SECONDS = 120;
-const HINTS_PER_SCENE = 3;
-const MISS_PENALTY_SECONDS = 5;
+const LOGICAL_W = 600;
+const LOGICAL_H = 620;
+const WORLD_TIME_LIMIT = 120;
+const MISS_PENALTY_SEC = 5;
+const STREAK_WINDOW_SEC = 12;
+const MAX_HINTS = 3;
+
+const sound = new SoundEngine();
 
 const dom = {
   body: document.body,
+  canvasLeft: document.getElementById('canvasLeft'),
+  canvasRight: document.getElementById('canvasRight'),
+  fxCanvas: document.getElementById('fxCanvas'),
+  panelsGrid: document.getElementById('panelsGrid'),
+  sceneWipe: document.getElementById('sceneWipe'),
+  coverOverlay: document.getElementById('coverOverlay'),
+  pauseOverlay: document.getElementById('pauseOverlay'),
+  timeUpOverlay: document.getElementById('timeUpOverlay'),
+  completeOverlay: document.getElementById('completeOverlay'),
   brandBtn: document.getElementById('brandBtn'),
+  playNowBtn: document.getElementById('playNowBtn'),
   worldTabs: Array.from(document.querySelectorAll('.world-tab')),
   foundValue: document.getElementById('foundValue'),
+  streakPill: document.getElementById('streakPill'),
+  streakValue: document.getElementById('streakValue'),
+  scoreValue: document.getElementById('scoreValue'),
+  timerBox: document.getElementById('timerBox'),
   timerValue: document.getElementById('timerValue'),
   timerFill: document.getElementById('timerFill'),
-  timerTrack: document.getElementById('timerTrack'),
-  timerBlock: document.querySelector('.timer-block'),
-  scoreValue: document.getElementById('scoreValue'),
-  streakChip: document.getElementById('streakChip'),
-  streakValue: document.getElementById('streakValue'),
   hintBtn: document.getElementById('hintBtn'),
   hintCount: document.getElementById('hintCount'),
   pauseBtn: document.getElementById('pauseBtn'),
-  pauseIcon: document.getElementById('pauseIcon'),
   muteBtn: document.getElementById('muteBtn'),
-  muteIcon: document.getElementById('muteIcon'),
+  soundOnIcon: document.getElementById('soundOnIcon'),
+  soundOffIcon: document.getElementById('soundOffIcon'),
   restartBtn: document.getElementById('restartBtn'),
-  sceneTitleLeft: document.getElementById('sceneTitleLeft'),
-  sceneTitleRight: document.getElementById('sceneTitleRight'),
-  canvasLeft: document.getElementById('canvasLeft'),
-  canvasRight: document.getElementById('canvasRight'),
-  frameLeft: document.getElementById('holderLeft').closest('.panel-frame'),
-  frameRight: document.getElementById('holderRight').closest('.panel-frame'),
-  playNowBtn: document.getElementById('playNowBtn'),
-  pauseOverlay: document.getElementById('pauseOverlay'),
   resumeBtn: document.getElementById('resumeBtn'),
   pauseRestartBtn: document.getElementById('pauseRestartBtn'),
-  completeOverlay: document.getElementById('completeOverlay'),
-  confettiCanvas: document.getElementById('confettiCanvas'),
-  caseCode: document.getElementById('caseCode'),
-  completeHeading: document.getElementById('completeHeading'),
-  completeStamp: document.getElementById('completeStamp'),
+  pauseWorldTitle: document.getElementById('pauseWorldTitle'),
+  timeUpWorldTitle: document.getElementById('timeUpWorldTitle'),
+  timeUpSummary: document.getElementById('timeUpSummary'),
+  retryWorldBtn: document.getElementById('retryWorldBtn'),
+  skipWorldBtn: document.getElementById('skipWorldBtn'),
+  completeWorldTitle: document.getElementById('completeWorldTitle'),
   starsRow: document.getElementById('starsRow'),
-  sumFound: document.getElementById('sumFound'),
-  sumTime: document.getElementById('sumTime'),
-  sumStreak: document.getElementById('sumStreak'),
-  sumScore: document.getElementById('sumScore'),
-  caseLog: document.getElementById('caseLog'),
+  completeScore: document.getElementById('completeScore'),
+  completeTime: document.getElementById('completeTime'),
+  completeAccuracy: document.getElementById('completeAccuracy'),
+  completeStreak: document.getElementById('completeStreak'),
+  completeTotalScore: document.getElementById('completeTotalScore'),
+  caseEvidenceList: document.getElementById('caseEvidenceList'),
   nextWorldBtn: document.getElementById('nextWorldBtn'),
-  replayBtn: document.getElementById('replayBtn'),
-  calloutBar: document.getElementById('calloutBar'),
-  calloutBadge: document.getElementById('calloutBadge'),
-  calloutText: document.getElementById('calloutText'),
+  replayWorldBtn: document.getElementById('replayWorldBtn'),
+  pipRow: document.getElementById('pipRow'),
+  feedText: document.getElementById('feedText'),
 };
 
 const ctxLeft = dom.canvasLeft.getContext('2d');
 const ctxRight = dom.canvasRight.getContext('2d');
-const confettiCtx = dom.confettiCanvas.getContext('2d');
+const ctxFx = dom.fxCanvas.getContext('2d');
 
 const state = {
-  mode: 'cover', // 'cover' | 'playing' | 'paused' | 'complete'
-  sceneIndex: 0,
-  foundIds: new Set(),
-  foundAnim: new Map(), // id -> elapsed seconds since found
+  mode: 'cover', // 'cover' | 'playing' | 'paused' | 'complete' | 'timeup'
+  worldIndex: 0,
   clearedWorlds: new Set(),
-  timeLeft: ROUND_SECONDS,
-  score: 0,
-  streak: 0,
-  bestStreak: 0,
-  hintsLeft: HINTS_PER_SCENE,
-  activeHint: null, // { id, x, y, r, ttl }
-  missMarks: [], // [{ x, y, ttl, side }]
-  floatTags: [], // [{ x, y, text, color, ttl }]
-  sparks: [], // [{ x, y, vx, vy, color, size, ttl }]
-  confetti: [], // [{ x, y, vx, vy, rot, vrot, w, h, color }]
-  pointer: { active: false, x: SCENE_W / 2, y: SCENE_H / 2, side: 'right' },
-  keysDown: new Set(),
-  transitionAlpha: 0,
-  clock: 0,
+  foundIds: new Set(),
+  foundOrder: [],
+  foundMeta: new Map(), // id -> { foundAt }
+  worldScore: 0,
+  totalScore: 0,
+  streak: 1,
+  bestStreak: 1,
+  lastFindElapsed: -999,
+  clicks: 0,
+  hits: 0,
+  hintsLeft: MAX_HINTS,
+  activeHint: null, // { id, x, y, r, until }
+  timeLeft: WORLD_TIME_LIMIT,
+  elapsed: 0,
+  penaltyFlashUntil: 0,
+  cursor: { x: 300, y: 310, active: false },
+  keysHeld: new Set(),
+  callouts: [], // { x, y, text, born, duration, accent }
+  misses: [],   // { x, y, born, duration }
+  sparks: [],   // { x, y, vx, vy, color, size, born, life }
+  confetti: [], // { x, y, vx, vy, rot, vrot, w, h, color, life }
 };
 
-function currentScene() {
-  return SCENES[state.sceneIndex];
+function currentWorld() {
+  return WORLDS[state.worldIndex];
 }
 
-function formatNumber(n) {
-  return Math.round(n).toLocaleString('en-US');
+function formatTime(sec) {
+  const clamped = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function setCallout(badge, text, kind = 'normal') {
-  dom.calloutBadge.textContent = badge;
-  dom.calloutText.textContent = text;
-  dom.calloutBar.classList.remove('is-miss', 'is-hint');
-  if (kind === 'miss') dom.calloutBar.classList.add('is-miss');
-  if (kind === 'hint') dom.calloutBar.classList.add('is-hint');
+function setFeed(text, tone = '') {
+  dom.feedText.textContent = text;
+  dom.feedText.classList.remove('is-callout', 'is-miss');
+  if (tone === 'callout') dom.feedText.classList.add('is-callout');
+  if (tone === 'miss') dom.feedText.classList.add('is-miss');
 }
 
-function syncHud() {
-  const scene = currentScene();
-  dom.sceneTitleLeft.textContent = `World ${scene.number} · ${scene.title}`;
-  dom.sceneTitleRight.textContent = `Spot ${scene.differences.length} oddities on either side`;
-  dom.foundValue.textContent = `${state.foundIds.size} / ${scene.differences.length}`;
-  dom.scoreValue.textContent = formatNumber(state.score);
-  const mult = Math.max(1, Math.min(5, state.streak || 1));
-  dom.streakValue.textContent = `x${mult}`;
-  dom.streakChip.classList.toggle('is-hot', state.streak >= 2);
+function triggerSceneWipe() {
+  dom.sceneWipe.classList.add('is-flashing');
+  window.setTimeout(() => {
+    dom.sceneWipe.classList.remove('is-flashing');
+  }, 150);
+}
+
+function triggerShake() {
+  dom.panelsGrid.classList.remove('is-shaking');
+  void dom.panelsGrid.offsetWidth;
+  dom.panelsGrid.classList.add('is-shaking');
+}
+
+function buildPips() {
+  const world = currentWorld();
+  dom.pipRow.innerHTML = '';
+  world.diffs.forEach((d, idx) => {
+    const pip = document.createElement('span');
+    pip.className = 'pip';
+    if (state.foundIds.has(d.id)) {
+      pip.classList.add('is-found');
+      pip.textContent = '✓';
+    } else {
+      pip.textContent = String(idx + 1);
+    }
+    dom.pipRow.appendChild(pip);
+  });
+}
+
+function updateHud() {
+  const world = currentWorld();
+  dom.foundValue.textContent = `${state.foundIds.size}/${world.diffs.length}`;
+  dom.scoreValue.textContent = String(state.totalScore);
+  dom.streakValue.textContent = `x${state.streak}`;
+  dom.streakPill.classList.toggle('is-hot', state.streak === 2);
+  dom.streakPill.classList.toggle('is-max', state.streak >= 3);
+
+  dom.timerValue.textContent = formatTime(state.timeLeft);
+  const ratio = Math.max(0, Math.min(1, state.timeLeft / WORLD_TIME_LIMIT));
+  dom.timerFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+  dom.timerFill.classList.toggle('is-warn', state.timeLeft <= 45 && state.timeLeft > 20);
+  dom.timerFill.classList.toggle('is-danger', state.timeLeft <= 20);
+  dom.timerBox.classList.toggle('is-penalty', state.elapsed < state.penaltyFlashUntil);
+
   dom.hintCount.textContent = String(state.hintsLeft);
   dom.hintBtn.disabled = state.hintsLeft <= 0 || state.mode !== 'playing';
 
-  const secs = Math.max(0, Math.ceil(state.timeLeft));
-  dom.timerValue.textContent = `${secs}s`;
-  const ratio = Math.max(0, Math.min(1, state.timeLeft / ROUND_SECONDS));
-  dom.timerFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
-  dom.timerTrack.setAttribute('aria-valuenow', String(secs));
-  dom.timerBlock.classList.toggle('is-warn', secs <= 40 && secs > 15);
-  dom.timerBlock.classList.toggle('is-danger', secs <= 15);
-
-  dom.worldTabs.forEach((tab, idx) => {
-    tab.classList.toggle('is-active', idx === state.sceneIndex);
-    tab.classList.toggle('is-cleared', state.clearedWorlds.has(idx));
+  dom.worldTabs.forEach((btn, idx) => {
+    btn.classList.toggle('is-active', idx === state.worldIndex);
+    btn.classList.toggle('is-cleared', state.clearedWorlds.has(idx));
   });
+
+  buildPips();
 }
 
-function resizeCanvases() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  [dom.canvasLeft, dom.canvasRight].forEach((canvas) => {
-    canvas.width = SCENE_W * dpr;
-    canvas.height = SCENE_H * dpr;
-  });
-  const rect = dom.completeOverlay.getBoundingClientRect();
-  if (rect.width > 0 && rect.height > 0) {
-    dom.confettiCanvas.width = Math.round(rect.width * dpr);
-    dom.confettiCanvas.height = Math.round(rect.height * dpr);
-  }
+function syncOverlays() {
+  const isCover = state.mode === 'cover';
+  dom.body.classList.toggle('is-cover', isCover);
+  dom.coverOverlay.classList.toggle('is-hidden', !isCover);
+  dom.pauseOverlay.classList.toggle('is-hidden', state.mode !== 'paused');
+  dom.timeUpOverlay.classList.toggle('is-hidden', state.mode !== 'timeup');
+  dom.completeOverlay.classList.toggle('is-hidden', state.mode !== 'complete');
 }
 
-function startScene(index, enterPlay = true) {
-  state.sceneIndex = ((index % SCENES.length) + SCENES.length) % SCENES.length;
+function resetWorld(index, startPlaying = true, withWipe = true) {
+  state.worldIndex = (index + WORLDS.length) % WORLDS.length;
   state.foundIds.clear();
-  state.foundAnim.clear();
-  state.timeLeft = ROUND_SECONDS;
-  state.score = 0;
-  state.streak = 0;
-  state.bestStreak = 0;
-  state.hintsLeft = HINTS_PER_SCENE;
+  state.foundOrder = [];
+  state.foundMeta.clear();
+  state.worldScore = 0;
+  state.streak = 1;
+  state.bestStreak = 1;
+  state.lastFindElapsed = -999;
+  state.clicks = 0;
+  state.hits = 0;
+  state.hintsLeft = MAX_HINTS;
   state.activeHint = null;
-  state.missMarks = [];
-  state.floatTags = [];
+  state.timeLeft = WORLD_TIME_LIMIT;
+  state.penaltyFlashUntil = 0;
+  state.callouts = [];
+  state.misses = [];
   state.sparks = [];
   state.confetti = [];
-  state.transitionAlpha = 0.85;
+  state.mode = startPlaying ? 'playing' : 'cover';
 
-  dom.pauseOverlay.classList.add('is-hidden');
-  dom.completeOverlay.classList.add('is-hidden');
-
-  if (enterPlay) {
-    state.mode = 'playing';
-    dom.body.classList.remove('state-cover');
-    setCallout('Ready', `World ${currentScene().number}: ${currentScene().title} — spot all 8 oddities on either panel`);
-  } else {
-    state.mode = 'cover';
-    dom.body.classList.add('state-cover');
-  }
-  syncHud();
+  if (withWipe) triggerSceneWipe();
+  syncOverlays();
+  updateHud();
+  resizeCanvases();
+  setFeed(`${currentWorld().name}: Spot all 8 comical oddities`);
 }
 
 function spawnSparks(x, y) {
-  const colors = ['#1A7A72', '#EAB026', '#D93829', '#FFFDF7'];
+  const palette = ['#FFD426', '#FF4D6D', '#00E5FF', '#38D958', '#FFFDF5'];
   for (let i = 0; i < 16; i++) {
-    const angle = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.3;
-    const speed = 55 + Math.random() * 85;
+    const ang = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.25;
+    const speed = 70 + Math.random() * 140;
     state.sparks.push({
       x,
       y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      color: colors[i % colors.length],
-      size: 3.5 + Math.random() * 3.5,
-      ttl: 0.55 + Math.random() * 0.25,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed - 30,
+      color: palette[i % palette.length],
+      size: 4 + Math.random() * 4,
+      born: state.elapsed,
+      life: 0.55 + Math.random() * 0.25,
     });
   }
 }
 
-function spawnConfetti() {
+function spawnConfettiBurst() {
+  const rect = dom.fxCanvas.getBoundingClientRect();
+  const w = rect.width || 1280;
+  const h = rect.height || 760;
+  const colors = ['#FFD426', '#E63946', '#00D2FF', '#38D958', '#FF5CA8', '#FFFDF5'];
   state.confetti = [];
-  const colors = ['#D93829', '#EAB026', '#1A7A72', '#4EA7DE', '#F0759C', '#FFFDF7'];
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 140; i++) {
+    const band = i % 3;
+    const startX =
+      band === 0 ? w * (0.06 + Math.random() * 0.2) :
+      band === 1 ? w * (0.74 + Math.random() * 0.2) :
+      w * (0.28 + Math.random() * 0.44);
     state.confetti.push({
-      x: Math.random() * 1280,
-      y: -20 - Math.random() * 320,
-      vx: (Math.random() - 0.5) * 110,
-      vy: 110 + Math.random() * 170,
+      x: startX,
+      y: h * (0.08 + Math.random() * 0.22),
+      vx: (Math.random() - 0.5) * 320,
+      vy: -220 - Math.random() * 260,
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 6,
-      w: 8 + Math.random() * 8,
-      h: 5 + Math.random() * 5,
+      vrot: (Math.random() - 0.5) * 11,
+      w: 10 + Math.random() * 7,
+      h: 6 + Math.random() * 5,
       color: colors[i % colors.length],
+      life: 3.0 + Math.random() * 1.4,
     });
   }
 }
 
-function triggerShake(side) {
-  const frame = side === 'left' ? dom.frameLeft : dom.frameRight;
-  frame.classList.remove('is-shake');
-  void frame.offsetWidth;
-  frame.classList.add('is-shake');
-}
-
-function finishRound(won) {
+function handleWorldComplete() {
   state.mode = 'complete';
-  const scene = currentScene();
-  if (won) {
-    state.clearedWorlds.add(state.sceneIndex);
-    const timeBonus = Math.ceil(state.timeLeft) * 10;
-    state.score += timeBonus;
-    spawnConfetti();
-  }
-  sound.playComplete(won);
-  syncHud();
+  state.callouts = [];
+  state.activeHint = null;
+  state.clearedWorlds.add(state.worldIndex);
+  const timeBonus = Math.round(state.timeLeft) * 10;
+  state.worldScore += timeBonus;
+  state.totalScore += timeBonus;
 
-  const stars = !won ? (state.foundIds.size >= 5 ? 1 : 0) : state.timeLeft >= 60 ? 3 : state.timeLeft >= 25 ? 2 : 1;
-  dom.caseCode.textContent = scene.caseCode;
-  dom.completeHeading.textContent = won ? 'Case Closed' : "Time's Up";
-  dom.completeStamp.textContent = won ? 'VERIFIED' : 'UNSOLVED';
-  dom.completeStamp.classList.toggle('is-cleared', won);
+  const accuracy = state.clicks > 0 ? Math.round((state.hits / state.clicks) * 100) : 100;
+  let stars = 1;
+  if (state.timeLeft >= 45 && accuracy >= 75) stars = 3;
+  else if (state.timeLeft >= 20 || accuracy >= 60) stars = 2;
 
-  Array.from(dom.starsRow.querySelectorAll('.star-ico')).forEach((el, idx) => {
+  const world = currentWorld();
+  dom.completeWorldTitle.textContent = world.name;
+  dom.completeScore.textContent = String(state.worldScore);
+  dom.completeTime.textContent = formatTime(state.timeLeft);
+  dom.completeAccuracy.textContent = `${accuracy}%`;
+  dom.completeStreak.textContent = `x${state.bestStreak}`;
+  dom.completeTotalScore.textContent = `Total: ${state.totalScore}`;
+
+  const starEls = Array.from(dom.starsRow.querySelectorAll('.star-svg'));
+  starEls.forEach((el, idx) => {
     el.classList.toggle('is-lit', idx < stars);
   });
 
-  dom.sumFound.textContent = `${state.foundIds.size} / ${scene.differences.length}`;
-  dom.sumTime.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
-  dom.sumStreak.textContent = `${Math.max(1, state.bestStreak)} streak`;
-  dom.sumScore.textContent = formatNumber(state.score);
-
-  dom.caseLog.innerHTML = '';
-  scene.differences.forEach((diff, i) => {
+  dom.caseEvidenceList.innerHTML = '';
+  const orderedDiffs = state.foundOrder.length === world.diffs.length
+    ? state.foundOrder
+    : world.diffs;
+  orderedDiffs.forEach((diff) => {
     const li = document.createElement('li');
-    const found = state.foundIds.has(diff.id);
-    if (!found) li.classList.add('is-missed');
-    const mark = document.createElement('span');
-    mark.className = 'log-mark';
-    mark.textContent = found ? 'OK' : '--';
-    const desc = document.createElement('span');
-    desc.textContent = `${i + 1}. ${diff.label} — ${diff.callout}`;
-    li.append(mark, desc);
-    dom.caseLog.appendChild(li);
+    li.className = 'case-evidence-item';
+    const check = document.createElement('span');
+    check.className = 'evidence-check';
+    check.textContent = '✓';
+    const label = document.createElement('span');
+    label.textContent = diff.note;
+    li.append(check, label);
+    dom.caseEvidenceList.appendChild(li);
   });
 
-  const nextIdx = (state.sceneIndex + 1) % SCENES.length;
-  dom.nextWorldBtn.textContent = `Next: ${SCENES[nextIdx].shortName}`;
-  dom.completeOverlay.classList.remove('is-hidden');
+  const isLastWorld = state.worldIndex === WORLDS.length - 1;
+  dom.nextWorldBtn.textContent = isLastWorld ? 'Play World 1' : 'Next World';
+
+  spawnConfettiBurst();
+  sound.playWorldComplete();
+  syncOverlays();
+  updateHud();
+  setFeed(`${world.name} cleared! +${timeBonus} time bonus`, 'callout');
 }
 
-function inspectPoint(x, y, side) {
-  if (state.mode !== 'playing') return;
-  const scene = currentScene();
-  let hit = null;
-  let bestDist = Infinity;
+function handleTimeUp() {
+  state.mode = 'timeup';
+  const world = currentWorld();
+  dom.timeUpWorldTitle.textContent = world.name;
+  dom.timeUpSummary.textContent = `You spotted ${state.foundIds.size} of ${world.diffs.length} oddities before the bell.`;
+  sound.playTimeUp();
+  syncOverlays();
+  updateHud();
+}
 
-  for (const diff of scene.differences) {
-    if (state.foundIds.has(diff.id)) continue;
-    const dist = Math.hypot(x - diff.x, y - diff.y);
-    if (dist <= diff.r + 8 && dist < bestDist) {
-      bestDist = dist;
-      hit = diff;
+function inspectPoint(x, y) {
+  if (state.mode !== 'playing') return;
+  const world = currentWorld();
+  state.clicks += 1;
+
+  // Check if player clicked an already-found oddity (no penalty)
+  for (const diff of world.diffs) {
+    if (state.foundIds.has(diff.id) && Math.hypot(x - diff.x, y - diff.y) <= diff.r) {
+      state.clicks -= 1;
+      setFeed(`Already stamped: ${diff.label}`, 'callout');
+      return;
     }
   }
 
-  if (hit) {
-    state.foundIds.add(hit.id);
-    state.foundAnim.set(hit.id, 0);
-    state.streak += 1;
-    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
-    const mult = Math.min(5, state.streak);
-    const pts = 100 * mult;
-    state.score += pts;
-    if (state.activeHint && state.activeHint.id === hit.id) {
+  let matched = null;
+  let bestDist = Infinity;
+  for (const diff of world.diffs) {
+    if (state.foundIds.has(diff.id)) continue;
+    const dist = Math.hypot(x - diff.x, y - diff.y);
+    if (dist <= diff.r && dist < bestDist) {
+      bestDist = dist;
+      matched = diff;
+    }
+  }
+
+  if (matched) {
+    state.hits += 1;
+    state.foundIds.add(matched.id);
+    state.foundOrder.push(matched);
+    state.foundMeta.set(matched.id, { foundAt: state.elapsed });
+
+    if (state.elapsed - state.lastFindElapsed <= STREAK_WINDOW_SEC) {
+      state.streak = Math.min(3, state.streak + 1);
+    } else {
+      state.streak = 1;
+    }
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    state.lastFindElapsed = state.elapsed;
+
+    const gained = 100 * state.streak;
+    state.worldScore += gained;
+    state.totalScore += gained;
+
+    if (state.activeHint && state.activeHint.id === matched.id) {
       state.activeHint = null;
     }
-    spawnSparks(hit.x, hit.y);
-    state.floatTags.push({
-      x: hit.x,
-      y: hit.y - 26,
-      text: mult > 1 ? `+${pts} (x${mult})` : `+${pts}`,
-      color: '#1A7A72',
-      ttl: 1.15,
-    });
-    sound.playFind(state.streak);
-    setCallout(`#${state.foundIds.size} · ${hit.label}`, hit.callout, 'normal');
-    syncHud();
 
-    if (state.foundIds.size >= scene.differences.length) {
-      finishRound(true);
+    state.callouts.push({
+      x: matched.x,
+      y: matched.y,
+      text: `${matched.label} +${gained}`,
+      born: state.elapsed,
+      duration: 2.8,
+      accent: state.streak >= 2 ? '#FFD426' : '#FFFDF5',
+    });
+    if (state.callouts.length > 2) {
+      state.callouts = state.callouts.slice(-2);
+    }
+
+    spawnSparks(matched.x, matched.y);
+    sound.playPopFound(state.streak);
+    setFeed(`${matched.label} (+${gained} pts${state.streak > 1 ? ` · Streak x${state.streak}` : ''})`, 'callout');
+    updateHud();
+
+    if (state.foundIds.size === world.diffs.length) {
+      window.setTimeout(() => {
+        if (state.mode === 'playing' && state.foundIds.size === currentWorld().diffs.length) {
+          handleWorldComplete();
+        }
+      }, 420);
     }
   } else {
-    // Check if player clicked an already found spot — ignore without penalty
-    for (const diff of scene.differences) {
-      if (state.foundIds.has(diff.id) && Math.hypot(x - diff.x, y - diff.y) <= diff.r) {
-        return;
-      }
-    }
-    state.streak = 0;
-    state.timeLeft = Math.max(0, state.timeLeft - MISS_PENALTY_SECONDS);
-    state.missMarks.push({ x, y, ttl: 0.9, side });
-    state.floatTags.push({
-      x,
-      y: y - 16,
-      text: `-${MISS_PENALTY_SECONDS}s`,
-      color: '#D93829',
-      ttl: 0.95,
-    });
-    triggerShake(side);
+    state.streak = 1;
+    state.timeLeft = Math.max(0, state.timeLeft - MISS_PENALTY_SEC);
+    state.penaltyFlashUntil = state.elapsed + 0.55;
+    state.misses.push({ x, y, born: state.elapsed, duration: 0.75 });
+    triggerShake();
     sound.playMiss();
-    setCallout('Miss · -5s', 'No oddity there — streak reset. Compare colors, hats, and snacks closely', 'miss');
-    syncHud();
-
+    setFeed(`Nothing odd there! -${MISS_PENALTY_SEC}s penalty`, 'miss');
+    updateHud();
     if (state.timeLeft <= 0) {
-      finishRound(false);
+      handleTimeUp();
     }
   }
 }
 
 function triggerHint() {
   if (state.mode !== 'playing' || state.hintsLeft <= 0) return;
-  const remaining = currentScene().differences.filter((d) => !state.foundIds.has(d.id));
+  const world = currentWorld();
+  const remaining = world.diffs.filter((d) => !state.foundIds.has(d.id));
   if (remaining.length === 0) return;
-  const pick = remaining[0];
+  const target = remaining[0];
   state.hintsLeft -= 1;
-  state.activeHint = { id: pick.id, x: pick.x, y: pick.y, r: pick.r, ttl: 4.5 };
+  state.activeHint = {
+    id: target.id,
+    x: target.x,
+    y: target.y,
+    r: target.r,
+    until: state.elapsed + 5.0,
+  };
   sound.playHint();
-  const horiz = pick.x < SCENE_W * 0.36 ? 'left' : pick.x > SCENE_W * 0.64 ? 'right' : 'center';
-  const vert = pick.y < SCENE_H * 0.42 ? 'upper' : pick.y > SCENE_H * 0.68 ? 'lower' : 'middle';
-  setCallout('Hint Pulse', `Look closely around the ${vert}-${horiz} area of the scene`, 'hint');
-  syncHud();
+  setFeed('Hint radar locked onto an unfound oddity!', 'callout');
+  updateHud();
 }
 
 function togglePause() {
   if (state.mode === 'playing') {
     state.mode = 'paused';
-    dom.pauseOverlay.classList.remove('is-hidden');
+    dom.pauseWorldTitle.textContent = currentWorld().name;
     sound.playClick();
+    syncOverlays();
   } else if (state.mode === 'paused') {
     state.mode = 'playing';
-    dom.pauseOverlay.classList.add('is-hidden');
     sound.playClick();
+    syncOverlays();
   }
-  syncHud();
 }
 
 function toggleMute() {
   const muted = sound.toggleMute();
-  dom.muteIcon.innerHTML = muted
-    ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>'
-    : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.5a9 9 0 0 1 0 13"></path>';
+  dom.soundOnIcon.classList.toggle('is-hidden', muted);
+  dom.soundOffIcon.classList.toggle('is-hidden', !muted);
+  if (!muted) sound.playClick();
 }
 
-function canvasPointFromEvent(canvas, ev) {
+// Canvas coordinate mapping
+function pointerToScene(canvas, clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   return {
-    x: ((ev.clientX - rect.left) / rect.width) * SCENE_W,
-    y: ((ev.clientY - rect.top) / rect.height) * SCENE_H,
+    x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+    y: ((clientY - rect.top) / rect.height) * LOGICAL_H,
   };
 }
 
-// ---------------- Overlay drawing on both panels ----------------
-function drawOverlays(ctx, side) {
-  const scene = currentScene();
-
-  // 1. Found oddities: crisp stamped risograph ring + checkmark badge on BOTH panels
-  for (const diff of scene.differences) {
-    if (!state.foundIds.has(diff.id)) continue;
-    const age = state.foundAnim.get(diff.id) ?? 1;
-    const pop = age < 0.25 ? 1.25 - (age / 0.25) * 0.25 : 1;
-    const r = diff.r * pop;
-
-    ctx.save();
-    ctx.translate(diff.x, diff.y);
-    // Crisp dark ink outer halo + bright teal ring
-    ctx.strokeStyle = '#1D1A17';
-    ctx.lineWidth = 7.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#25C4B6';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Small stamped checkmark badge at top-right of ring
-    const bx = r * 0.72;
-    const by = -r * 0.72;
-    ctx.fillStyle = '#1A7A72';
-    ctx.strokeStyle = '#1D1A17';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(bx, by, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = '#FCF9F0';
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(bx - 5.5, by + 0.5);
-    ctx.lineTo(bx - 1.5, by + 4.5);
-    ctx.lineTo(bx + 6, by - 4);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 2. Active hint radar pulse on BOTH panels
-  if (state.activeHint && state.mode === 'playing') {
-    const h = state.activeHint;
-    const pulse = (Math.sin(state.clock * 7.5) + 1) * 0.5;
-    const rad = h.r + 4 + pulse * 14;
-    ctx.save();
-    ctx.strokeStyle = '#1D1A17';
-    ctx.lineWidth = 7;
-    ctx.setLineDash([10, 7]);
-    ctx.beginPath();
-    ctx.arc(h.x, h.y, rad, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#FFD449';
-    ctx.lineWidth = 3.6;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 3. Miss marks (X stamps)
-  for (const m of state.missMarks) {
-    const alpha = Math.min(1, m.ttl * 1.4);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(m.x, m.y);
-    ctx.strokeStyle = '#1D1A17';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-12, -12);
-    ctx.lineTo(12, 12);
-    ctx.moveTo(12, -12);
-    ctx.lineTo(-12, 12);
-    ctx.stroke();
-    ctx.strokeStyle = '#D93829';
-    ctx.lineWidth = 3.8;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 4. Ink sparks
-  for (const s of state.sparks) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, s.ttl * 1.6);
-    ctx.fillStyle = s.color;
-    ctx.strokeStyle = '#1D1A17';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 5. Floating score / penalty tags
-  for (const ft of state.floatTags) {
-    const alpha = Math.min(1, ft.ttl * 1.4);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.font = '900 18px "Trebuchet MS", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.lineWidth = 4.5;
-    ctx.strokeStyle = '#1D1A17';
-    ctx.strokeText(ft.text, ft.x, ft.y);
-    ctx.fillStyle = ft.color === '#D93829' ? '#FF7B6B' : '#FFE066';
-    ctx.fillText(ft.text, ft.x, ft.y);
-    ctx.restore();
-  }
-
-  // 6. Synchronized Mirror Magnifier Crosshair on BOTH panels during active play
-  if (state.mode === 'playing' && state.pointer.active) {
-    const { x, y } = state.pointer;
-    const isPrimary = state.pointer.side === side;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.strokeStyle = '#1D1A17';
-    ctx.lineWidth = 4.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, 16, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = isPrimary ? '#FCF9F0' : '#FFD449';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 16, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Crosshair ticks
-    ctx.strokeStyle = '#1D1A17';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(-23, 0); ctx.lineTo(-10, 0);
-    ctx.moveTo(10, 0); ctx.lineTo(23, 0);
-    ctx.moveTo(0, -23); ctx.lineTo(0, -10);
-    ctx.moveTo(0, 10); ctx.lineTo(0, 23);
-    ctx.stroke();
-    ctx.strokeStyle = isPrimary ? '#FCF9F0' : '#FFD449';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    ctx.fillStyle = '#D93829';
-    ctx.beginPath();
-    ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // 7. Smooth scene switch fade veil
-  if (state.transitionAlpha > 0.01) {
-    ctx.save();
-    ctx.fillStyle = `rgba(244, 239, 226, ${state.transitionAlpha.toFixed(3)})`;
-    ctx.fillRect(0, 0, SCENE_W, SCENE_H);
-    ctx.restore();
-  }
-}
-
-function renderConfetti(dt) {
-  if (state.mode !== 'complete' || state.confetti.length === 0) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cw = dom.confettiCanvas.width / dpr;
-  const ch = dom.confettiCanvas.height / dpr;
-  confettiCtx.save();
-  confettiCtx.scale(dpr, dpr);
-  confettiCtx.clearRect(0, 0, cw, ch);
-
-  for (const p of state.confetti) {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.rot += p.vrot * dt;
-    if (p.y > ch + 24) {
-      p.y = -20;
-      p.x = Math.random() * cw;
-    }
-    confettiCtx.save();
-    confettiCtx.translate(p.x, p.y);
-    confettiCtx.rotate(p.rot);
-    confettiCtx.fillStyle = p.color;
-    confettiCtx.strokeStyle = '#1D1A17';
-    confettiCtx.lineWidth = 1.4;
-    confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-    confettiCtx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
-    confettiCtx.restore();
-  }
-  confettiCtx.restore();
-}
-
-let lastTs = performance.now();
-function tick(ts) {
-  const dt = Math.min(0.1, Math.max(0.001, (ts - lastTs) / 1000));
-  lastTs = ts;
-  state.clock += dt;
-
-  if (state.transitionAlpha > 0) {
-    state.transitionAlpha = Math.max(0, state.transitionAlpha - dt * 3.4);
-  }
-
-  if (state.mode === 'playing') {
-    // Keyboard crosshair movement
-    const speed = 280;
-    let dx = 0;
-    let dy = 0;
-    if (state.keysDown.has('ArrowLeft') || state.keysDown.has('KeyA')) dx -= 1;
-    if (state.keysDown.has('ArrowRight') || state.keysDown.has('KeyD')) dx += 1;
-    if (state.keysDown.has('ArrowUp') || state.keysDown.has('KeyW')) dy -= 1;
-    if (state.keysDown.has('ArrowDown') || state.keysDown.has('KeyS')) dy += 1;
-    if (dx !== 0 || dy !== 0) {
-      const len = Math.hypot(dx, dy);
-      state.pointer.active = true;
-      state.pointer.x = Math.max(18, Math.min(SCENE_W - 18, state.pointer.x + (dx / len) * speed * dt));
-      state.pointer.y = Math.max(18, Math.min(SCENE_H - 18, state.pointer.y + (dy / len) * speed * dt));
-    }
-
-    // Countdown clock
-    const prevSec = Math.ceil(state.timeLeft);
-    state.timeLeft = Math.max(0, state.timeLeft - dt);
-    if (Math.ceil(state.timeLeft) !== prevSec) {
-      syncHud();
-    } else {
-      const ratio = Math.max(0, Math.min(1, state.timeLeft / ROUND_SECONDS));
-      dom.timerFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
-    }
-    if (state.timeLeft <= 0) {
-      finishRound(false);
-    }
-  }
-
-  // Update animations
-  for (const [id, age] of state.foundAnim.entries()) {
-    if (age < 1) state.foundAnim.set(id, age + dt);
-  }
-  if (state.activeHint) {
-    state.activeHint.ttl -= dt;
-    if (state.activeHint.ttl <= 0) state.activeHint = null;
-  }
-  state.missMarks = state.missMarks.filter((m) => {
-    m.ttl -= dt;
-    return m.ttl > 0;
-  });
-  state.floatTags = state.floatTags.filter((f) => {
-    f.y -= 28 * dt;
-    f.ttl -= dt;
-    return f.ttl > 0;
-  });
-  state.sparks = state.sparks.filter((s) => {
-    s.x += s.vx * dt;
-    s.y += s.vy * dt;
-    s.vy += 120 * dt;
-    s.ttl -= dt;
-    return s.ttl > 0;
+function bindPanelCanvas(canvas) {
+  canvas.addEventListener('pointermove', (e) => {
+    const pt = pointerToScene(canvas, e.clientX, e.clientY);
+    state.cursor.x = pt.x;
+    state.cursor.y = pt.y;
+    state.cursor.active = true;
   });
 
-  // Render both panels crisply
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const scene = currentScene();
+  canvas.addEventListener('pointerleave', () => {
+    state.cursor.active = false;
+  });
 
-  ctxLeft.save();
-  ctxLeft.setTransform(dpr, 0, 0, dpr, 0, 0);
-  scene.draw(ctxLeft, false, state.clock);
-  drawOverlays(ctxLeft, 'left');
-  ctxLeft.restore();
-
-  ctxRight.save();
-  ctxRight.setTransform(dpr, 0, 0, dpr, 0, 0);
-  scene.draw(ctxRight, true, state.clock);
-  drawOverlays(ctxRight, 'right');
-  ctxRight.restore();
-
-  renderConfetti(dt);
-  requestAnimationFrame(tick);
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.mode === 'cover') return;
+    const pt = pointerToScene(canvas, e.clientX, e.clientY);
+    state.cursor.x = pt.x;
+    state.cursor.y = pt.y;
+    state.cursor.active = true;
+    inspectPoint(pt.x, pt.y);
+  });
 }
 
-// ---------------- Event Bindings ----------------
+bindPanelCanvas(dom.canvasLeft);
+bindPanelCanvas(dom.canvasRight);
+
+// UI Button Bindings
 dom.playNowBtn.addEventListener('click', () => {
   sound.playClick();
-  startScene(0, true);
+  resetWorld(0, true, true);
 });
 
 dom.brandBtn.addEventListener('click', () => {
   sound.playClick();
-  startScene(0, false);
+  resetWorld(0, false, false);
 });
 
-dom.worldTabs.forEach((tab) => {
-  tab.addEventListener('click', () => {
+dom.worldTabs.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const idx = Number(btn.dataset.world);
     sound.playClick();
-    startScene(Number(tab.dataset.scene), true);
+    resetWorld(idx, true, true);
   });
 });
 
@@ -666,87 +493,427 @@ dom.muteBtn.addEventListener('click', toggleMute);
 
 dom.restartBtn.addEventListener('click', () => {
   sound.playClick();
-  startScene(state.sceneIndex, true);
+  resetWorld(state.worldIndex, true, true);
 });
 
 dom.pauseRestartBtn.addEventListener('click', () => {
   sound.playClick();
-  startScene(state.sceneIndex, true);
+  resetWorld(state.worldIndex, true, true);
 });
 
-dom.replayBtn.addEventListener('click', () => {
+dom.retryWorldBtn.addEventListener('click', () => {
   sound.playClick();
-  startScene(state.sceneIndex, true);
+  resetWorld(state.worldIndex, true, true);
+});
+
+dom.skipWorldBtn.addEventListener('click', () => {
+  sound.playClick();
+  resetWorld((state.worldIndex + 1) % WORLDS.length, true, true);
 });
 
 dom.nextWorldBtn.addEventListener('click', () => {
   sound.playClick();
-  startScene(state.sceneIndex + 1, true);
+  resetWorld((state.worldIndex + 1) % WORLDS.length, true, true);
 });
 
-function bindCanvas(canvas, side) {
-  canvas.addEventListener('pointermove', (ev) => {
-    if (state.mode !== 'playing') return;
-    const pt = canvasPointFromEvent(canvas, ev);
-    state.pointer.active = true;
-    state.pointer.x = pt.x;
-    state.pointer.y = pt.y;
-    state.pointer.side = side;
-  });
+dom.replayWorldBtn.addEventListener('click', () => {
+  sound.playClick();
+  resetWorld(state.worldIndex, true, true);
+});
 
-  canvas.addEventListener('pointerleave', () => {
-    state.pointer.active = false;
-  });
+// Full Keyboard Controls
+window.addEventListener('keydown', (e) => {
+  const key = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+    e.preventDefault();
+  }
 
-  canvas.addEventListener('pointerdown', (ev) => {
-    if (state.mode !== 'playing') return;
-    const pt = canvasPointFromEvent(canvas, ev);
-    state.pointer.active = true;
-    state.pointer.x = pt.x;
-    state.pointer.y = pt.y;
-    state.pointer.side = side;
-    inspectPoint(pt.x, pt.y, side);
-  });
-}
-
-bindCanvas(dom.canvasLeft, 'left');
-bindCanvas(dom.canvasRight, 'right');
-
-window.addEventListener('keydown', (ev) => {
-  state.keysDown.add(ev.code);
-  if (state.mode === 'cover' && (ev.code === 'Enter' || ev.code === 'Space')) {
-    ev.preventDefault();
-    sound.playClick();
-    startScene(0, true);
+  if (state.mode === 'cover') {
+    if (key === 'enter' || key === ' ') {
+      sound.playClick();
+      resetWorld(0, true, true);
+    }
     return;
   }
-  if (ev.code === 'KeyP') {
+
+  if (key === 'p' || key === 'escape') {
     togglePause();
-  } else if (ev.code === 'KeyM') {
+    return;
+  }
+  if (key === 'm') {
     toggleMute();
-  } else if (ev.code === 'KeyH' && state.mode === 'playing') {
+    return;
+  }
+  if (key === 'r') {
+    sound.playClick();
+    resetWorld(state.worldIndex, true, true);
+    return;
+  }
+  if (key === 'h') {
     triggerHint();
-  } else if (ev.code === 'KeyR' && (state.mode === 'playing' || state.mode === 'paused')) {
+    return;
+  }
+  if (key >= '1' && key <= '4') {
     sound.playClick();
-    startScene(state.sceneIndex, true);
-  } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(ev.code)) {
-    const idx = Number(ev.code.slice(-1)) - 1;
+    resetWorld(Number(key) - 1, true, true);
+    return;
+  }
+  if (state.mode === 'complete' && (key === 'n' || key === 'enter' || key === ' ')) {
     sound.playClick();
-    startScene(idx, true);
-  } else if ((ev.code === 'Enter' || ev.code === 'Space') && state.mode === 'playing') {
-    ev.preventDefault();
-    state.pointer.active = true;
-    inspectPoint(state.pointer.x, state.pointer.y, state.pointer.side);
+    resetWorld((state.worldIndex + 1) % WORLDS.length, true, true);
+    return;
+  }
+  if (state.mode === 'timeup' && (key === 'enter' || key === ' ')) {
+    sound.playClick();
+    resetWorld(state.worldIndex, true, true);
+    return;
+  }
+
+  if (state.mode === 'playing') {
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) {
+      state.keysHeld.add(key);
+      state.cursor.active = true;
+    } else if (key === ' ' || key === 'enter') {
+      state.cursor.active = true;
+      inspectPoint(state.cursor.x, state.cursor.y);
+    }
   }
 });
 
-window.addEventListener('keyup', (ev) => {
-  state.keysDown.delete(ev.code);
+window.addEventListener('keyup', (e) => {
+  state.keysHeld.delete(e.key.toLowerCase());
 });
+
+// HiDPI Canvas Sizing
+function resizeCanvases() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const canvas of [dom.canvasLeft, dom.canvasRight]) {
+    canvas.width = Math.round(LOGICAL_W * dpr);
+    canvas.height = Math.round(LOGICAL_H * dpr);
+  }
+  const fxRect = dom.fxCanvas.getBoundingClientRect();
+  dom.fxCanvas.width = Math.max(1, Math.round((fxRect.width || 1280) * dpr));
+  dom.fxCanvas.height = Math.max(1, Math.round((fxRect.height || 760) * dpr));
+}
 
 window.addEventListener('resize', resizeCanvases);
 
-// Initialize cover state & render loop
+// Overlay rendering onto both panels (rings, checkmarks, callouts, hint radar, misses, crosshair)
+function drawPanelOverlays(ctx, isRightPanel) {
+  const world = currentWorld();
+  const now = state.elapsed;
+
+  // 1. Stamped Found Oddity Rings + Checkmarks
+  for (const diff of world.diffs) {
+    if (!state.foundIds.has(diff.id)) continue;
+    const meta = state.foundMeta.get(diff.id);
+    const age = meta ? Math.max(0, now - meta.foundAt) : 1;
+    const popScale = age < 0.24 ? 0.65 + 0.45 * Math.sin((age / 0.24) * Math.PI * 0.72) : 1;
+    const radius = Math.max(30, diff.r * 0.86) * popScale;
+
+    ctx.save();
+    // Outer ink outline + vivid emerald/gold stamp ring
+    ctx.beginPath();
+    ctx.arc(diff.x, diff.y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(diff.x, diff.y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = '#24E06B';
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+
+    // Checkmark badge tucked at top-right of ring
+    const bx = diff.x + radius * 0.72;
+    const by = diff.y - radius * 0.72;
+    ctx.beginPath();
+    ctx.arc(bx, by, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFD426';
+    ctx.fill();
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(bx - 5.5, by);
+    ctx.lineTo(bx - 1.5, by + 4.5);
+    ctx.lineTo(bx + 6, by - 4.5);
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Active Hint Radar Pulse
+  if (state.activeHint && now < state.activeHint.until) {
+    const h = state.activeHint;
+    const pulse = (now * 2.2) % 1;
+    ctx.save();
+    // Expanding radar ring
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.r * (0.75 + pulse * 0.65), 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 212, 38, ${(1 - pulse) * 0.95})`;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    // Dashed bright target ring
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.r * 0.96, 0, Math.PI * 2);
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.strokeStyle = '#FFD426';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Crisp "HINT" tag clamped neatly inside canvas
+    const tagW = 68;
+    const tagH = 24;
+    const tx = Math.max(12, Math.min(LOGICAL_W - tagW - 12, h.x - tagW / 2));
+    const ty = h.y - h.r - 30 > 12 ? h.y - h.r - 30 : h.y + h.r + 8;
+    ctx.fillStyle = '#FFD426';
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, tagW, tagH, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#161822';
+    ctx.font = '900 12px "Arial Black", "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('HINT!', tx + tagW / 2, ty + tagH / 2 + 0.5);
+    ctx.restore();
+  }
+
+  // 3. Discovery Sparks
+  for (const s of state.sparks) {
+    const age = now - s.born;
+    if (age < 0 || age > s.life) continue;
+    const alpha = 1 - age / s.life;
+    const px = s.x + s.vx * age;
+    const py = s.y + s.vy * age + 180 * age * age;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = s.color;
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(px, py, s.size * (0.6 + 0.4 * alpha), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4. Miss Pings (Red X -5s)
+  for (const m of state.misses) {
+    const age = now - m.born;
+    if (age < 0 || age > m.duration) continue;
+    const alpha = 1 - age / m.duration;
+    const rise = age * 26;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(m.x - 12, m.y - 12); ctx.lineTo(m.x + 12, m.y + 12);
+    ctx.moveTo(m.x + 12, m.y - 12); ctx.lineTo(m.x - 12, m.y + 12);
+    ctx.stroke();
+    ctx.strokeStyle = '#FF384C';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    ctx.font = '900 15px "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#161822';
+    ctx.strokeText('-5s', m.x, m.y - 20 - rise);
+    ctx.fillStyle = '#FF4D5E';
+    ctx.fillText('-5s', m.x, m.y - 20 - rise);
+    ctx.restore();
+  }
+
+  // 5. Comic Callout Bubbles (shown on right/suspect panel for readability)
+  if (isRightPanel) {
+    for (const c of state.callouts) {
+      const age = now - c.born;
+      if (age < 0 || age > c.duration) continue;
+      const alpha = age > c.duration - 0.5 ? (c.duration - age) / 0.5 : 1;
+      const rise = Math.min(14, age * 18);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.font = '800 13px "Trebuchet MS", "Segoe UI", sans-serif';
+      const tw = ctx.measureText(c.text).width;
+      const bw = tw + 24;
+      const bh = 30;
+      const bx = Math.max(12, Math.min(LOGICAL_W - bw - 12, c.x - bw / 2));
+      const by = c.y - 68 - rise >= 46 ? c.y - 68 - rise : Math.min(LOGICAL_H - bh - 14, c.y + 54);
+
+      ctx.fillStyle = '#161822';
+      ctx.beginPath();
+      ctx.roundRect(bx + 3, by + 3, bw, bh, 8);
+      ctx.fill();
+
+      ctx.fillStyle = c.accent;
+      ctx.strokeStyle = '#161822';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#161822';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(c.text, bx + bw / 2, by + bh / 2 + 0.5);
+      ctx.restore();
+    }
+  }
+
+  // 6. Synchronized Twin-Loupe Mirror Crosshair (when playing & cursor active)
+  if (state.mode === 'playing' && state.cursor.active) {
+    const { x, y } = state.cursor;
+    ctx.save();
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#FFD426';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crosshair ticks
+    const ticks = [
+      [x - 28, y, x - 14, y],
+      [x + 14, y, x + 28, y],
+      [x, y - 28, x, y - 14],
+      [x, y + 14, x, y + 28],
+    ];
+    ctx.strokeStyle = '#161822';
+    ctx.lineWidth = 4;
+    for (const [x1, y1, x2, y2] of ticks) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    ctx.strokeStyle = '#FFFDF5';
+    ctx.lineWidth = 2;
+    for (const [x1, y1, x2, y2] of ticks) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+
+    // Center dot
+    ctx.fillStyle = '#E63946';
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawConfetti(dt) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  ctxFx.save();
+  ctxFx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = dom.fxCanvas.width / dpr;
+  const h = dom.fxCanvas.height / dpr;
+  ctxFx.clearRect(0, 0, w, h);
+
+  if (state.confetti.length > 0) {
+    for (const p of state.confetti) {
+      p.life -= dt;
+      if (p.life <= 0) continue;
+      p.vy += 420 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+
+      ctxFx.save();
+      ctxFx.translate(p.x, p.y);
+      ctxFx.rotate(p.rot);
+      ctxFx.globalAlpha = Math.min(1, p.life);
+      ctxFx.fillStyle = p.color;
+      ctxFx.strokeStyle = '#161822';
+      ctxFx.lineWidth = 1.4;
+      ctxFx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctxFx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctxFx.restore();
+    }
+    state.confetti = state.confetti.filter((p) => p.life > 0);
+  }
+  ctxFx.restore();
+}
+
+let lastTimestamp = performance.now();
+
+function tick(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastTimestamp) / 1000);
+  lastTimestamp = nowMs;
+  state.elapsed += dt;
+
+  // Keyboard smooth cursor movement
+  if (state.mode === 'playing' && state.keysHeld.size > 0) {
+    const speed = 340 * dt;
+    if (state.keysHeld.has('arrowleft') || state.keysHeld.has('a')) state.cursor.x -= speed;
+    if (state.keysHeld.has('arrowright') || state.keysHeld.has('d')) state.cursor.x += speed;
+    if (state.keysHeld.has('arrowup') || state.keysHeld.has('w')) state.cursor.y -= speed;
+    if (state.keysHeld.has('arrowdown') || state.keysHeld.has('s')) state.cursor.y += speed;
+    state.cursor.x = Math.max(12, Math.min(LOGICAL_W - 12, state.cursor.x));
+    state.cursor.y = Math.max(12, Math.min(LOGICAL_H - 12, state.cursor.y));
+  }
+
+  // Countdown timer
+  if (state.mode === 'playing') {
+    const prevSec = Math.ceil(state.timeLeft);
+    state.timeLeft = Math.max(0, state.timeLeft - dt);
+    if (Math.ceil(state.timeLeft) !== prevSec || state.elapsed < state.penaltyFlashUntil + 0.1) {
+      updateHud();
+    }
+    if (state.timeLeft <= 0) {
+      handleTimeUp();
+    }
+  }
+
+  // Expire temporary effects
+  if (state.activeHint && state.elapsed >= state.activeHint.until) {
+    state.activeHint = null;
+  }
+  state.callouts = state.callouts.filter((c) => state.elapsed - c.born <= c.duration);
+  state.misses = state.misses.filter((m) => state.elapsed - m.born <= m.duration);
+  state.sparks = state.sparks.filter((s) => state.elapsed - s.born <= s.life);
+
+  // Render twin scenes
+  const world = currentWorld();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  ctxLeft.save();
+  ctxLeft.setTransform(dpr, 0, 0, dpr, 0, 0);
+  world.draw(ctxLeft, 0, state.elapsed);
+  drawPanelOverlays(ctxLeft, false);
+  ctxLeft.restore();
+
+  ctxRight.save();
+  ctxRight.setTransform(dpr, 0, 0, dpr, 0, 0);
+  world.draw(ctxRight, 1, state.elapsed);
+  drawPanelOverlays(ctxRight, true);
+  ctxRight.restore();
+
+  drawConfetti(dt);
+
+  requestAnimationFrame(tick);
+}
+
+// Initial boot into Live-Gameplay Cover
 resizeCanvases();
-startScene(0, false);
+syncOverlays();
+updateHud();
 requestAnimationFrame(tick);

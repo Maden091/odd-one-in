@@ -1,2671 +1,1953 @@
-// Odd One In! — 4 Vivid Editorial Risograph Worlds (20+ props & 8 comical oddities each)
+// Odd One In — 4 Saturated Comic Worlds with 32 Large Absurd Oddities
+// Canvas logical dimensions: 600 x 620 per panel
 
-export const SCENE_W = 640;
-export const SCENE_H = 520;
-const INK = '#1D1A17';
+const INK = '#171622';
 
-// Shared risograph drawing helpers
-function setInk(ctx, lw = 2.5) {
+function setupInk(ctx, lw = 3) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = lw;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 }
 
-function fillStrokeRect(ctx, x, y, w, h, fill, lw = 2.5) {
-  ctx.fillStyle = fill;
-  ctx.fillRect(x, y, w, h);
+function fillStroke(ctx, fill, lw = 3) {
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
   if (lw > 0) {
-    setInk(ctx, lw);
-    ctx.strokeRect(x, y, w, h);
+    setupInk(ctx, lw);
+    ctx.stroke();
   }
 }
 
 function roundRectPath(ctx, x, y, w, h, r) {
-  const rad = Math.min(r, w / 2, h / 2);
+  const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rad);
-  ctx.arcTo(x + w, y + h, x, y + h, rad);
-  ctx.arcTo(x, y + h, x, y, rad);
-  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
 }
 
-function fillStrokeRoundRect(ctx, x, y, w, h, r, fill, lw = 2.5) {
-  roundRectPath(ctx, x, y, w, h, r);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (lw > 0) {
-    setInk(ctx, lw);
-    ctx.stroke();
-  }
+function inkRect(ctx, x, y, w, h, fill, lw = 3) {
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  fillStroke(ctx, fill, lw);
 }
 
-function fillStrokeCircle(ctx, x, y, r, fill, lw = 2.5) {
+function inkRoundRect(ctx, x, y, w, h, r, fill, lw = 3) {
+  roundRectPath(ctx, x, y, w, h, r);
+  fillStroke(ctx, fill, lw);
+}
+
+function inkCircle(ctx, x, y, r, fill, lw = 3) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (lw > 0) {
-    setInk(ctx, lw);
-    ctx.stroke();
-  }
+  fillStroke(ctx, fill, lw);
 }
 
-function fillStrokeEllipse(ctx, x, y, rx, ry, fill, lw = 2.5, rot = 0) {
+function inkEllipse(ctx, x, y, rx, ry, fill, lw = 3, rot = 0) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (lw > 0) {
-    setInk(ctx, lw);
-    ctx.stroke();
-  }
+  fillStroke(ctx, fill, lw);
 }
 
-function shadowOval(ctx, x, y, rx, ry, alpha = 0.18) {
+function shadowEllipse(ctx, x, y, rx, ry, alpha = 0.24) {
   ctx.save();
-  ctx.fillStyle = `rgba(29, 26, 23, ${alpha})`;
+  ctx.fillStyle = `rgba(18, 16, 30, ${alpha})`;
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
-function drawStarPath(ctx, cx, cy, outerR, innerR, points = 5, rot = -Math.PI / 2) {
+function drawStarShape(ctx, cx, cy, outerR, innerR, points, fill, lw = 2.5) {
   ctx.beginPath();
   for (let i = 0; i < points * 2; i++) {
     const r = i % 2 === 0 ? outerR : innerR;
-    const a = rot + (i * Math.PI) / points;
-    const px = cx + Math.cos(a) * r;
-    const py = cy + Math.sin(a) * r;
+    const ang = (i * Math.PI) / points - Math.PI / 2;
+    const px = cx + Math.cos(ang) * r;
+    const py = cy + Math.sin(ang) * r;
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
   ctx.closePath();
+  fillStroke(ctx, fill, lw);
 }
 
-function drawSteam(ctx, x, y, t, color = 'rgba(255, 250, 240, 0.78)') {
+function drawSteam(ctx, x, y, t, color = 'rgba(255,255,255,0.78)', count = 3) {
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4;
   ctx.lineCap = 'round';
-  for (let i = 0; i < 3; i++) {
-    const ox = x + (i - 1) * 11;
-    const phase = t * 2.1 + i * 1.3;
+  for (let i = 0; i < count; i++) {
+    const ox = (i - (count - 1) / 2) * 14;
+    const phase = t * 2.2 + i * 1.4;
     ctx.beginPath();
-    ctx.moveTo(ox, y);
+    ctx.moveTo(x + ox, y);
     ctx.bezierCurveTo(
-      ox - 6 + Math.sin(phase) * 4, y - 10,
-      ox + 6 + Math.cos(phase) * 4, y - 20,
-      ox + Math.sin(phase + 1) * 5, y - 32,
+      x + ox + Math.sin(phase) * 8,
+      y - 16,
+      x + ox - Math.sin(phase) * 8,
+      y - 32,
+      x + ox + Math.sin(phase + 0.8) * 6,
+      y - 46
     );
     ctx.stroke();
   }
   ctx.restore();
 }
 
-// Subtle risograph halftone dot texture cached offscreen for crisp performance
-let paperGrainCanvas = null;
-function getPaperGrain() {
-  if (paperGrainCanvas) return paperGrainCanvas;
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(29, 26, 23, 0.032)';
-  for (let y = 2; y < 64; y += 8) {
-    for (let x = 2; x < 64; x += 8) {
-      g.beginPath();
-      g.arc(x + ((y / 8) % 2) * 4, y, 1.1, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
-  paperGrainCanvas = c;
-  return c;
-}
-
-function applyRisoFinish(ctx) {
-  const pat = ctx.createPattern(getPaperGrain(), 'repeat');
-  if (pat) {
-    ctx.save();
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, SCENE_W, SCENE_H);
-    ctx.restore();
-  }
-  // Soft editorial inset print frame
-  ctx.save();
-  ctx.strokeStyle = 'rgba(29, 26, 23, 0.14)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, SCENE_W - 4, SCENE_H - 4);
-  ctx.restore();
-}
-
 // ============================================================================
-// WORLD 1: SUNNYSIDE BREAKFAST KITCHEN
+// WORLD 1: SUNNYSIDE KITCHEN
+// Saturated morning yellow + cerulean sky + turquoise tiles + crimson accents
 // ============================================================================
-function drawKitchenScene(ctx, isDiff, t) {
-  // 1. Warm cream butter wall with subtle vertical editorial stripe wallpaper
-  ctx.fillStyle = '#FCECC7';
-  ctx.fillRect(0, 0, SCENE_W, 330);
-  ctx.fillStyle = '#F7DFAB';
-  for (let x = 0; x < SCENE_W; x += 28) {
-    ctx.fillRect(x, 0, 12, 330);
-  }
 
-  // 2. Mint ceramic tile backsplash
-  fillStrokeRect(ctx, 0, 218, SCENE_W, 112, '#CDECE2', 0);
-  ctx.strokeStyle = 'rgba(29, 26, 23, 0.18)';
-  ctx.lineWidth = 1.4;
-  for (let y = 218; y <= 330; y += 28) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(SCENE_W, y);
-    ctx.stroke();
-  }
-  for (let row = 0; row < 4; row++) {
-    const off = (row % 2) * 20;
-    for (let x = off; x < SCENE_W; x += 40) {
+function drawKitchenScene(ctx, variant, t) {
+  const isMod = variant === 1;
+
+  // 1. Saturated sunny butter-yellow wallpaper with diamond trellis pattern
+  ctx.fillStyle = '#FFD94A';
+  ctx.fillRect(0, 0, 600, 390);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(227, 148, 0, 0.32)';
+  ctx.lineWidth = 2;
+  for (let y = -20; y < 380; y += 34) {
+    for (let x = -20; x < 620; x += 34) {
       ctx.beginPath();
-      ctx.moveTo(x, 218 + row * 28);
-      ctx.lineTo(x, 218 + (row + 1) * 28);
-      ctx.stroke();
-    }
-  }
-  setInk(ctx, 2.5);
-  ctx.beginPath();
-  ctx.moveTo(0, 218);
-  ctx.lineTo(SCENE_W, 218);
-  ctx.stroke();
-
-  // 3. Checkered linoleum floor (lower strip)
-  const floorY = 448;
-  for (let y = floorY; y < SCENE_H; y += 36) {
-    for (let x = 0; x < SCENE_W; x += 40) {
-      const dark = ((Math.floor(x / 40) + Math.floor((y - floorY) / 36)) % 2) === 0;
-      ctx.fillStyle = dark ? '#2B6E68' : '#FAF2E1';
-      ctx.fillRect(x, y, 40, 36);
-    }
-  }
-
-  // 4. Sunlit Window (top-left) with clouds, curtains & ODDITY 7: Songbird
-  fillStrokeRect(ctx, 28, 30, 186, 152, '#86D6EC', 3);
-  // Bright morning sun & drifting cloud (clean outline silhouette, no inner rings)
-  const cloudDrift = Math.sin(t * 0.6) * 6;
-  fillStrokeCircle(ctx, 72, 68, 20, '#FFD449', 2.2);
-  ctx.save();
-  ctx.translate(152 + cloudDrift, 78);
-  ctx.fillStyle = '#FFFDF7';
-  ctx.beginPath();
-  ctx.moveTo(-26, 10);
-  ctx.arc(-18, 0, 12, Math.PI * 0.5, Math.PI * 1.65);
-  ctx.arc(0, -8, 16, Math.PI * 1.15, Math.PI * 1.9);
-  ctx.arc(18, 0, 11, Math.PI * 1.35, Math.PI * 0.5);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.2);
-  ctx.stroke();
-  ctx.restore();
-
-  // Distant green backyard hills
-  ctx.fillStyle = '#5EB078';
-  ctx.beginPath();
-  ctx.moveTo(28, 182);
-  ctx.quadraticCurveTo(95, 134, 155, 162);
-  ctx.quadraticCurveTo(190, 145, 214, 160);
-  ctx.lineTo(214, 182);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.2);
-  ctx.stroke();
-
-  // Window mullions
-  setInk(ctx, 2.8);
-  ctx.beginPath();
-  ctx.moveTo(121, 30);
-  ctx.lineTo(121, 182);
-  ctx.moveTo(28, 106);
-  ctx.lineTo(214, 106);
-  ctx.stroke();
-
-  // Coral gingham curtains on sides
-  ctx.fillStyle = '#EA6852';
-  ctx.beginPath();
-  ctx.moveTo(28, 30);
-  ctx.lineTo(66, 30);
-  ctx.quadraticCurveTo(56, 110, 34, 178);
-  ctx.lineTo(28, 178);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.4);
-  ctx.stroke();
-
-  ctx.fillStyle = '#EA6852';
-  ctx.beginPath();
-  ctx.moveTo(214, 30);
-  ctx.lineTo(176, 30);
-  ctx.quadraticCurveTo(186, 110, 208, 178);
-  ctx.lineTo(214, 178);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.4);
-  ctx.stroke();
-
-  // Window frame & wide sill
-  setInk(ctx, 3);
-  ctx.strokeRect(28, 30, 186, 152);
-  fillStrokeRoundRect(ctx, 18, 176, 206, 16, 4, '#FFF6E3', 2.6);
-
-  // Potted basil on left sill
-  fillStrokeRoundRect(ctx, 42, 154, 28, 22, 4, '#D9643A', 2.2);
-  fillStrokeCircle(ctx, 50, 145, 10, '#3C9E5E', 2);
-  fillStrokeCircle(ctx, 62, 146, 10, '#50B772', 2);
-  fillStrokeCircle(ctx, 56, 138, 9, '#3C9E5E', 2);
-
-  // ODDITY 7: Bright blue songbird on windowsill (present Left, missing Right)
-  if (!isDiff) {
-    const bob = Math.sin(t * 3.2) * 1.6;
-    ctx.save();
-    ctx.translate(166, 162 + bob);
-    // Tail feathers
-    ctx.fillStyle = '#1E7BC8';
-    ctx.beginPath();
-    ctx.moveTo(14, 2);
-    ctx.lineTo(30, -8);
-    ctx.lineTo(26, 6);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.2);
-    ctx.stroke();
-    // Plump body
-    fillStrokeEllipse(ctx, 0, 0, 18, 14, '#2A93E8', 2.4);
-    // Wing
-    fillStrokeEllipse(ctx, 4, 2, 10, 7, '#1B6BB0', 2);
-    // Yellow belly patch
-    fillStrokeEllipse(ctx, -6, 5, 8, 6, '#FFD24C', 0);
-    // Beak
-    ctx.fillStyle = '#F79D1E';
-    ctx.beginPath();
-    ctx.moveTo(-16, -4);
-    ctx.lineTo(-27, 0);
-    ctx.lineTo(-16, 4);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2);
-    ctx.stroke();
-    // Eye
-    fillStrokeCircle(ctx, -8, -4, 3, INK, 0);
-    fillStrokeCircle(ctx, -9, -5, 1, '#FFF', 0);
-    // Tiny legs
-    setInk(ctx, 2);
-    ctx.beginPath();
-    ctx.moveTo(-4, 13);
-    ctx.lineTo(-6, 16);
-    ctx.moveTo(4, 13);
-    ctx.lineTo(4, 16);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 5. Upper wooden shelf with spice jars & cookbooks (top center-right)
-  fillStrokeRoundRect(ctx, 398, 72, 118, 12, 3, '#C77E41', 2.4);
-  // Cookbook stack
-  fillStrokeRoundRect(ctx, 408, 36, 14, 36, 2, '#D93829', 2);
-  fillStrokeRoundRect(ctx, 422, 42, 13, 30, 2, '#1F7A73', 2);
-  fillStrokeRoundRect(ctx, 435, 38, 14, 34, 2, '#EAB026', 2);
-  // Spice jars
-  fillStrokeRoundRect(ctx, 460, 48, 18, 24, 5, '#F4A236', 2);
-  fillStrokeRect(ctx, 462, 43, 14, 6, '#5C3A21', 1.8);
-  fillStrokeRoundRect(ctx, 484, 50, 18, 22, 5, '#D94336', 2);
-  fillStrokeRect(ctx, 486, 45, 14, 6, '#5C3A21', 1.8);
-
-  // Hanging copper rail + pan + colander
-  setInk(ctx, 3);
-  ctx.beginPath();
-  ctx.moveTo(400, 110);
-  ctx.lineTo(506, 110);
-  ctx.stroke();
-  // Copper skillet
-  fillStrokeRect(ctx, 422, 110, 6, 26, '#5A3A28', 2);
-  fillStrokeCircle(ctx, 425, 152, 20, '#D97B48', 2.4);
-  fillStrokeCircle(ctx, 425, 152, 13, '#B85D2F', 1.8);
-  // Teal pot
-  fillStrokeRoundRect(ctx, 464, 126, 30, 26, 6, '#288C82', 2.2);
-  fillStrokeRect(ctx, 461, 122, 36, 6, '#1F6B64', 2);
-
-  // 6. ODDITY 2: Wall Clock vs Pepperoni Pizza (x: 316, y: 146) — big, clear, hilarious!
-  ctx.save();
-  ctx.translate(316, 146);
-  shadowOval(ctx, 4, 6, 42, 42, 0.16);
-  if (!isDiff) {
-    // Mint vintage retro wall clock
-    fillStrokeCircle(ctx, 0, 0, 42, '#28988E', 3);
-    fillStrokeCircle(ctx, 0, 0, 33, '#FFFDF7', 2.4);
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      setInk(ctx, i % 3 === 0 ? 2.6 : 1.5);
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 24, Math.sin(a) * 24);
-      ctx.lineTo(Math.cos(a) * 29, Math.sin(a) * 29);
-      ctx.stroke();
-    }
-    // Clock hands
-    setInk(ctx, 3.2);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-14, -14);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(20, -6);
-    ctx.stroke();
-    fillStrokeCircle(ctx, 0, 0, 4.5, '#D93829', 2);
-  } else {
-    // Giant pepperoni pizza masquerading as the wall clock!
-    fillStrokeCircle(ctx, 0, 0, 43, '#DF963F', 3); // golden crust
-    fillStrokeCircle(ctx, 0, 0, 34, '#FFD14B', 2.2); // melted cheese
-    // Slice lines
-    ctx.strokeStyle = 'rgba(180, 92, 24, 0.45)';
-    ctx.lineWidth = 1.6;
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 4;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * -33, Math.sin(a) * -33);
-      ctx.lineTo(Math.cos(a) * 33, Math.sin(a) * 33);
-      ctx.stroke();
-    }
-    // Big bright pepperoni discs
-    const peps = [[-15, -14], [14, -16], [19, 8], [-18, 12], [2, 20], [-2, -22]];
-    peps.forEach(([px, py]) => fillStrokeCircle(ctx, px, py, 6.5, '#D93829', 2));
-    // Green basil leaves
-    fillStrokeEllipse(ctx, -6, 3, 5, 3, '#3B9E57', 1.6, 0.5);
-    fillStrokeEllipse(ctx, 10, -2, 5, 3, '#3B9E57', 1.6, -0.4);
-    // Same clock hands right on top of the pizza!
-    setInk(ctx, 3.2);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-14, -14);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(20, -6);
-    ctx.stroke();
-    fillStrokeCircle(ctx, 0, 0, 4.5, INK, 1.5);
-  }
-  ctx.restore();
-
-  // 7. ODDITY 8: Hanging Apron on Wall Hook (top-right, x: 568, y: 126)
-  ctx.save();
-  ctx.translate(568, 118);
-  fillStrokeCircle(ctx, 0, -52, 5, '#786F63', 2);
-  // Neck strap
-  setInk(ctx, 3);
-  ctx.beginPath();
-  ctx.arc(0, -34, 16, Math.PI, 0);
-  ctx.stroke();
-  // Apron body
-  ctx.fillStyle = isDiff ? '#F4B63D' : '#268C7D';
-  ctx.beginPath();
-  ctx.moveTo(-22, -32);
-  ctx.lineTo(22, -32);
-  ctx.lineTo(24, -4);
-  ctx.lineTo(36, 4);
-  ctx.lineTo(36, 62);
-  ctx.lineTo(-36, 62);
-  ctx.lineTo(-36, 4);
-  ctx.lineTo(-24, -4);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.5);
-  ctx.stroke();
-  if (!isDiff) {
-    // Classic pocket + wooden spoon
-    fillStrokeRoundRect(ctx, -18, 16, 36, 26, 6, '#1D6B60', 2.2);
-    // Wooden spoon handle & bowl sticking up
-    fillStrokeRoundRect(ctx, -4, -12, 8, 28, 3, '#D4914D', 2);
-    fillStrokeEllipse(ctx, 0, -16, 9, 12, '#D4914D', 2.2);
-  } else {
-    // Big bright vermilion heart pocket + giant whisk!
-    ctx.fillStyle = '#D93829';
-    ctx.beginPath();
-    ctx.moveTo(0, 46);
-    ctx.bezierCurveTo(-24, 34, -26, 12, -10, 12);
-    ctx.bezierCurveTo(-2, 12, 0, 18, 0, 20);
-    ctx.bezierCurveTo(0, 18, 2, 12, 10, 12);
-    ctx.bezierCurveTo(26, 12, 24, 34, 0, 46);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.2);
-    ctx.stroke();
-    // Whisk sticking up
-    fillStrokeRoundRect(ctx, -4, -4, 8, 22, 3, '#D93829', 2);
-    setInk(ctx, 2);
-    ctx.beginPath();
-    ctx.ellipse(0, -18, 10, 16, 0, 0, Math.PI * 2);
-    ctx.ellipse(0, -18, 5, 16, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 8. Kitchen Countertop & Base Cabinets
-  fillStrokeRect(ctx, 0, 326, SCENE_W, 20, '#E39D56', 2.6); // warm oak butcher block
-  fillStrokeRect(ctx, 0, 346, SCENE_W, 106, '#EA644D', 2.6); // vivid coral cabinet base
-  // Cabinet door panels & brass pulls
-  [24, 164, 304, 444].forEach((cx) => {
-    fillStrokeRoundRect(ctx, cx, 362, 122, 74, 6, '#DC5640', 2.2);
-    fillStrokeCircle(ctx, cx + 104, 398, 5, '#FFD14B', 2);
-  });
-
-  // 9. Stove range on far right + ODDITY 6: Kettle (x: 566, y: 276)
-  fillStrokeRoundRect(ctx, 514, 316, 114, 16, 4, '#3A3531', 2.4);
-  ctx.save();
-  ctx.translate(568, 286);
-  shadowOval(ctx, 0, 28, 36, 8, 0.2);
-  // Kettle handle
-  setInk(ctx, 4);
-  ctx.beginPath();
-  ctx.arc(0, -18, 22, Math.PI * 1.05, Math.PI * 1.95);
-  ctx.stroke();
-  // Spout
-  ctx.fillStyle = isDiff ? '#246BCE' : '#D93829';
-  ctx.beginPath();
-  ctx.moveTo(-26, 4);
-  ctx.lineTo(-44, -14);
-  ctx.lineTo(-36, -20);
-  ctx.lineTo(-22, -6);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.4);
-  ctx.stroke();
-  // Kettle body
-  ctx.beginPath();
-  ctx.moveTo(-30, 24);
-  ctx.quadraticCurveTo(-34, -16, 0, -18);
-  ctx.quadraticCurveTo(34, -16, 30, 24);
-  ctx.closePath();
-  ctx.fillStyle = isDiff ? '#246BCE' : '#D93829';
-  ctx.fill();
-  if (!isDiff) {
-    // Cream polka dots on red kettle
-    ctx.fillStyle = '#FFF7E4';
-    [[-14, 2], [0, -2], [14, 4], [-8, 14], [10, 15]].forEach(([dx, dy]) => {
-      ctx.beginPath();
-      ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  } else {
-    // Bold marigold stripes on cobalt kettle
-    ctx.fillStyle = '#FFD14B';
-    ctx.fillRect(-28, -2, 56, 8);
-    ctx.fillRect(-30, 12, 60, 7);
-  }
-  setInk(ctx, 2.6);
-  ctx.beginPath();
-  ctx.moveTo(-30, 24);
-  ctx.quadraticCurveTo(-34, -16, 0, -18);
-  ctx.quadraticCurveTo(34, -16, 30, 24);
-  ctx.closePath();
-  ctx.stroke();
-  fillStrokeCircle(ctx, 0, -21, 6, '#FAF2E1', 2.2);
-  drawSteam(ctx, -42, -24, t + 1.1);
-  ctx.restore();
-
-  // 10. ODDITY 1: Chef Cat on Counter (x: 174, y: 278) — Chef Toque vs Golden Crown!
-  ctx.save();
-  ctx.translate(174, 294);
-  shadowOval(ctx, 0, 32, 42, 10, 0.22);
-  // Curled striped tail
-  setInk(ctx, 9);
-  ctx.strokeStyle = INK;
-  ctx.beginPath();
-  ctx.moveTo(24, 22);
-  ctx.bezierCurveTo(56, 22, 58, -14, 40, -18);
-  ctx.stroke();
-  ctx.strokeStyle = '#F28E36';
-  ctx.lineWidth = 5;
-  ctx.stroke();
-  // Chubby tabby body
-  fillStrokeEllipse(ctx, 0, 10, 34, 28, '#F28E36', 2.8);
-  // Cream tummy patch
-  fillStrokeEllipse(ctx, 0, 16, 18, 16, '#FFF4DC', 0);
-  // Cute front paws
-  fillStrokeEllipse(ctx, -14, 30, 10, 7, '#FFF4DC', 2.4);
-  fillStrokeEllipse(ctx, 14, 30, 10, 7, '#FFF4DC', 2.4);
-  // Red neckerchief
-  ctx.fillStyle = '#D93829';
-  ctx.beginPath();
-  ctx.moveTo(-18, -6);
-  ctx.lineTo(18, -6);
-  ctx.lineTo(0, 10);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.2);
-  ctx.stroke();
-  // Cat head
-  fillStrokeEllipse(ctx, 0, -24, 28, 23, '#F28E36', 2.8);
-  // Ears
-  ctx.fillStyle = '#F28E36';
-  ctx.beginPath();
-  ctx.moveTo(-22, -38);
-  ctx.lineTo(-27, -56);
-  ctx.lineTo(-8, -44);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.4);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(22, -38);
-  ctx.lineTo(27, -56);
-  ctx.lineTo(8, -44);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // Cheek stripes
-  setInk(ctx, 2);
-  ctx.beginPath();
-  ctx.moveTo(-26, -24);
-  ctx.lineTo(-18, -24);
-  ctx.moveTo(-25, -18);
-  ctx.lineTo(-17, -19);
-  ctx.moveTo(26, -24);
-  ctx.lineTo(18, -24);
-  ctx.moveTo(25, -18);
-  ctx.lineTo(17, -19);
-  ctx.stroke();
-  // Expressive eyes (stay bright and wide on initial load, gentle occasional blink)
-  const blink = t > 2.2 && Math.sin(t * 1.4) > 0.988;
-  if (blink) {
-    setInk(ctx, 2.5);
-    ctx.beginPath();
-    ctx.moveTo(-14, -26);
-    ctx.lineTo(-6, -26);
-    ctx.moveTo(6, -26);
-    ctx.lineTo(14, -26);
-    ctx.stroke();
-  } else {
-    fillStrokeCircle(ctx, -10, -26, 4.4, INK, 0);
-    fillStrokeCircle(ctx, 10, -26, 4.4, INK, 0);
-    fillStrokeCircle(ctx, -11.5, -27.5, 1.6, '#FFF', 0);
-    fillStrokeCircle(ctx, 8.5, -27.5, 1.6, '#FFF', 0);
-  }
-  // Pink nose & smile
-  fillStrokeEllipse(ctx, 0, -19, 4, 2.8, '#EA6464', 1.6);
-  setInk(ctx, 2);
-  ctx.beginPath();
-  ctx.arc(-4, -15, 4, 0, Math.PI * 0.9);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(4, -15, 4, Math.PI * 0.1, Math.PI);
-  ctx.stroke();
-
-  // HAT SWAP: Tall White Chef Toque vs Glittering Golden Crown!
-  if (!isDiff) {
-    // Tall puffy white chef toque (clean cloud-puff silhouette)
-    ctx.fillStyle = '#FFFDF7';
-    ctx.beginPath();
-    ctx.moveTo(-19, -58);
-    ctx.arc(-14, -67, 13, Math.PI * 0.65, Math.PI * 1.72);
-    ctx.arc(0, -74, 15, Math.PI * 1.12, Math.PI * 1.88);
-    ctx.arc(14, -67, 13, Math.PI * 1.28, Math.PI * 0.35);
-    ctx.lineTo(19, -58);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.6);
-    ctx.stroke();
-    fillStrokeRoundRect(ctx, -19, -61, 38, 17, 4, '#FFFDF7', 2.6);
-    // Pleat lines
-    setInk(ctx, 1.8);
-    ctx.beginPath();
-    ctx.moveTo(-8, -59);
-    ctx.lineTo(-8, -46);
-    ctx.moveTo(8, -59);
-    ctx.lineTo(8, -46);
-    ctx.stroke();
-  } else {
-    // Royal golden crown with vermilion & teal jewels!
-    ctx.fillStyle = '#FFD13B';
-    ctx.beginPath();
-    ctx.moveTo(-24, -44);
-    ctx.lineTo(-28, -76);
-    ctx.lineTo(-10, -60);
-    ctx.lineTo(0, -82);
-    ctx.lineTo(10, -60);
-    ctx.lineTo(28, -76);
-    ctx.lineTo(24, -44);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.8);
-    ctx.stroke();
-    // Velvet crimson base band
-    fillStrokeRect(ctx, -23, -52, 46, 8, '#D93829', 2.2);
-    // Jewels
-    fillStrokeCircle(ctx, 0, -62, 5, '#D93829', 2);
-    fillStrokeCircle(ctx, -14, -58, 3.8, '#1F9E92', 1.8);
-    fillStrokeCircle(ctx, 14, -58, 3.8, '#1F9E92', 1.8);
-    fillStrokeCircle(ctx, 0, -84, 4, '#FFD13B', 2);
-  }
-  ctx.restore();
-
-  // 11. ODDITY 3: Chrome Toaster (x: 452, y: 298) — Toast Slices vs Rubber Duck!
-  ctx.save();
-  ctx.translate(452, 304);
-  shadowOval(ctx, 0, 26, 44, 9, 0.2);
-  if (!isDiff) {
-    // Two crisp golden toast slices with pats of butter
-    fillStrokeRoundRect(ctx, -28, -42, 26, 36, 8, '#E6A04B', 2.5);
-    fillStrokeRoundRect(ctx, -23, -36, 16, 22, 4, '#F9D68A', 0);
-    fillStrokeRoundRect(ctx, 2, -46, 26, 40, 8, '#E6A04B', 2.5);
-    fillStrokeRoundRect(ctx, 7, -40, 16, 24, 4, '#F9D68A', 0);
-    fillStrokeRect(ctx, 10, -32, 9, 8, '#FFF4B5', 1.8);
-  } else {
-    // Hilarious bright yellow Rubber Duck popping right out of the toaster!
-    const bob = Math.sin(t * 4) * 2.2;
-    ctx.save();
-    ctx.translate(0, bob);
-    // Duck body
-    fillStrokeEllipse(ctx, 2, -16, 28, 20, '#FFE033', 2.6);
-    // Wing
-    fillStrokeEllipse(ctx, 8, -14, 13, 8, '#F2C018', 2.2);
-    // Duck head
-    fillStrokeCircle(ctx, -10, -40, 18, '#FFE033', 2.6);
-    // Bright orange bill
-    fillStrokeEllipse(ctx, -28, -37, 11, 6, '#F26419', 2.4);
-    // Big cheerful eye
-    fillStrokeCircle(ctx, -14, -44, 3.6, INK, 0);
-    fillStrokeCircle(ctx, -15, -45.5, 1.3, '#FFF', 0);
-    // Top tuft
-    setInk(ctx, 2.4);
-    ctx.beginPath();
-    ctx.moveTo(-10, -58);
-    ctx.quadraticCurveTo(-4, -67, 2, -60);
-    ctx.stroke();
-    ctx.restore();
-  }
-  // Retro mint-chrome toaster body
-  fillStrokeRoundRect(ctx, -40, -14, 80, 40, 12, '#73C7BD', 2.8);
-  // Chrome shine stripe
-  ctx.fillStyle = '#B8EDE6';
-  ctx.fillRect(-30, -8, 12, 28);
-  // Toaster dial & side lever
-  fillStrokeCircle(ctx, 22, 10, 7, '#FFF6E3', 2);
-  fillStrokeRoundRect(ctx, 38, -2, 11, 7, 3, '#D93829', 2);
-  ctx.restore();
-
-  // 12. Breakfast Foreground Table (bottom center-left) with checkered runner
-  // Steaming coffee mug (decoy prop)
-  ctx.save();
-  ctx.translate(356, 314);
-  shadowOval(ctx, 0, 16, 18, 5, 0.2);
-  setInk(ctx, 3);
-  ctx.beginPath();
-  ctx.arc(15, 0, 8, -Math.PI * 0.5, Math.PI * 0.5);
-  ctx.stroke();
-  fillStrokeRoundRect(ctx, -14, -14, 28, 28, 5, '#FFFDF7', 2.4);
-  fillStrokeRect(ctx, -14, -4, 28, 8, '#EAB026', 1.8);
-  drawSteam(ctx, 0, -18, t);
-  ctx.restore();
-
-  // Cutting board with croissants (decoy prop)
-  fillStrokeRoundRect(ctx, 220, 312, 54, 15, 5, '#C48142', 2.2);
-  fillStrokeEllipse(ctx, 246, 307, 17, 9, '#E89C3C', 2.2);
-
-  // Foreground serving table
-  fillStrokeRoundRect(ctx, 36, 396, 568, 92, 10, '#FFF5E1', 2.8);
-  // Red gingham table strip
-  ctx.fillStyle = '#E65A48';
-  for (let x = 44; x < 596; x += 28) {
-    ctx.fillRect(x, 456, 14, 28);
-  }
-  setInk(ctx, 2.4);
-  ctx.beginPath();
-  ctx.moveTo(36, 456);
-  ctx.lineTo(604, 456);
-  ctx.stroke();
-
-  // 13. ODDITY 5: Pancake Stack (bottom-left on table, x: 118, y: 406)
-  ctx.save();
-  ctx.translate(118, 424);
-  shadowOval(ctx, 0, 18, 56, 12, 0.18);
-  fillStrokeEllipse(ctx, 0, 12, 54, 14, '#FAF7EE', 2.5);
-  const layers = isDiff ? 6 : 3;
-  for (let i = 0; i < layers; i++) {
-    const py = 4 - i * 11;
-    fillStrokeEllipse(ctx, 0, py, 38 - i * 1.2, 11, '#E69F45', 2.4);
-    fillStrokeEllipse(ctx, 0, py - 2, 33 - i * 1.2, 7, '#F7C26B', 0);
-  }
-  // Golden maple syrup drip
-  const topY = 4 - (layers - 1) * 11;
-  ctx.fillStyle = '#B85A18';
-  ctx.beginPath();
-  ctx.ellipse(0, topY - 2, 22, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (!isDiff) {
-    // Classic butter pat
-    fillStrokeRoundRect(ctx, -10, topY - 12, 20, 11, 2, '#FFE76E', 2.2);
-  } else {
-    // Big whipped cream dollop + bright cherry on towering stack!
-    fillStrokeCircle(ctx, 0, topY - 12, 12, '#FFFDF7', 2.2);
-    fillStrokeCircle(ctx, 0, topY - 24, 8, '#D93829', 2.2);
-    setInk(ctx, 2);
-    ctx.beginPath();
-    ctx.moveTo(2, topY - 31);
-    ctx.quadraticCurveTo(10, topY - 40, 16, topY - 36);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 14. ODDITY 4: Milk Carton vs MEOW Carton (table center-left, x: 268, y: 392)
-  ctx.save();
-  ctx.translate(268, 404);
-  shadowOval(ctx, 0, 32, 30, 8, 0.2);
-  const bodyCol = isDiff ? '#F0759C' : '#4EA7DE';
-  const topCol = isDiff ? '#FCE0E9' : '#EBF6FC';
-  // Carton body
-  fillStrokeRoundRect(ctx, -24, -22, 48, 54, 4, bodyCol, 2.6);
-  // Gable roof
-  ctx.fillStyle = topCol;
-  ctx.beginPath();
-  ctx.moveTo(-24, -22);
-  ctx.lineTo(0, -40);
-  ctx.lineTo(24, -22);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.6);
-  ctx.stroke();
-  fillStrokeRect(ctx, -24, -46, 48, 8, topCol, 2.4);
-  // White label badge
-  fillStrokeRoundRect(ctx, -19, -12, 38, 34, 4, '#FFFDF7', 2);
-  ctx.fillStyle = INK;
-  ctx.font = '900 11px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'center';
-  if (!isDiff) {
-    ctx.fillText('MILK', 0, 2);
-    // Cute black cow spot
-    fillStrokeCircle(ctx, -6, 12, 5, INK, 0);
-    fillStrokeCircle(ctx, 7, 14, 3.5, INK, 0);
-  } else {
-    ctx.fillStyle = '#C72B5E';
-    ctx.fillText('MEOW', 0, 2);
-    // Cute cat face icon
-    fillStrokeCircle(ctx, 0, 14, 6.5, '#F28E36', 1.6);
-  }
-  ctx.restore();
-
-  // 15. Fruit bowl + salt/pepper shakers on table right (rich decoy props)
-  ctx.save();
-  ctx.translate(502, 418);
-  shadowOval(ctx, 0, 22, 48, 9, 0.18);
-  // Apples, oranges & crisp crescent banana
-  fillStrokeCircle(ctx, -18, -7, 13, '#D93829', 2.2);
-  fillStrokeCircle(ctx, 2, -11, 14, '#F59A23', 2.2);
-  fillStrokeCircle(ctx, 20, -6, 13, '#6AB04C', 2.2);
-  ctx.fillStyle = '#FFD449';
-  ctx.beginPath();
-  ctx.moveTo(-18, -16);
-  ctx.quadraticCurveTo(2, -32, 24, -15);
-  ctx.quadraticCurveTo(2, -18, -18, -16);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.2);
-  ctx.stroke();
-  // Ceramic bowl
-  ctx.fillStyle = '#248078';
-  ctx.beginPath();
-  ctx.moveTo(-42, -4);
-  ctx.lineTo(42, -4);
-  ctx.quadraticCurveTo(36, 22, 0, 22);
-  ctx.quadraticCurveTo(-36, 22, -42, -4);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.6);
-  ctx.stroke();
-  ctx.restore();
-
-  // Salt & pepper shakers
-  fillStrokeRoundRect(ctx, 378, 412, 14, 24, 4, '#FFFDF7', 2);
-  fillStrokeRect(ctx, 379, 408, 12, 5, '#B8B0A2', 1.8);
-  fillStrokeRoundRect(ctx, 400, 412, 14, 24, 4, '#3B3632', 2);
-  fillStrokeRect(ctx, 401, 408, 12, 5, '#B8B0A2', 1.8);
-
-  applyRisoFinish(ctx);
-}
-
-// ============================================================================
-// WORLD 2: MIDNIGHT OWL LIBRARY
-// ============================================================================
-function drawLibraryScene(ctx, isDiff, t) {
-  // 1. Rich indigo-plum patterned Victorian wallpaper
-  ctx.fillStyle = '#2E2B4F';
-  ctx.fillRect(0, 0, SCENE_W, 382);
-  ctx.strokeStyle = 'rgba(235, 198, 118, 0.14)';
-  ctx.lineWidth = 1.4;
-  for (let y = 0; y < 382; y += 36) {
-    for (let x = 0; x < SCENE_W; x += 36) {
-      ctx.beginPath();
-      ctx.moveTo(x + 18, y);
-      ctx.lineTo(x + 36, y + 18);
-      ctx.lineTo(x + 18, y + 36);
-      ctx.lineTo(x, y + 18);
+      ctx.moveTo(x + 17, y);
+      ctx.lineTo(x + 34, y + 17);
+      ctx.lineTo(x + 17, y + 34);
+      ctx.lineTo(x, y + 17);
       ctx.closePath();
       ctx.stroke();
     }
   }
+  ctx.restore();
 
-  // 2. Warm honey-oak floorboards
-  fillStrokeRect(ctx, 0, 382, SCENE_W, 138, '#8E5332', 2.5);
-  ctx.strokeStyle = 'rgba(29, 26, 23, 0.25)';
-  ctx.lineWidth = 1.6;
-  for (let y = 408; y < SCENE_H; y += 26) {
+  // 2. Turquoise-teal glossy subway tile backsplash
+  ctx.fillStyle = '#15A8A8';
+  ctx.fillRect(0, 232, 600, 148);
+  ctx.save();
+  ctx.strokeStyle = '#0D787C';
+  ctx.lineWidth = 2;
+  for (let row = 0; row < 6; row++) {
+    const ty = 232 + row * 25;
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(SCENE_W, y);
+    ctx.moveTo(0, ty);
+    ctx.lineTo(600, ty);
     ctx.stroke();
+    const offset = row % 2 === 0 ? 0 : 25;
+    for (let x = -offset; x < 620; x += 50) {
+      ctx.beginPath();
+      ctx.moveTo(x, ty);
+      ctx.lineTo(x, ty + 25);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(x + 4, ty + 4, 18, 4);
+    }
   }
+  ctx.restore();
+  // Trim rail
+  inkRect(ctx, 0, 224, 600, 10, '#FFF6DA', 3);
 
-  // 3. Tall Gothic Arched Window (top-left) + ODDITY 6: Crescent vs Full Smiling Moon
+  // 3. Arched Morning Window with vivid cerulean sky, clouds, sun, hills
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(36, 260);
-  ctx.lineTo(36, 110);
-  ctx.arc(106, 110, 70, Math.PI, 0);
-  ctx.lineTo(176, 260);
+  ctx.moveTo(206, 224);
+  ctx.lineTo(206, 98);
+  ctx.arc(300, 98, 94, Math.PI, 0);
+  ctx.lineTo(394, 224);
   ctx.closePath();
-  ctx.fillStyle = '#151936';
-  ctx.fill();
+  ctx.save();
   ctx.clip();
 
-  // Twinkling stars
-  const stars = [[62, 74], [148, 86], [78, 152], [150, 168], [122, 62], [60, 198]];
-  stars.forEach(([sx, sy], i) => {
-    const pulse = 2.2 + Math.sin(t * 2.8 + i) * 0.9;
-    fillStrokeCircle(ctx, sx, sy, pulse, '#FFE588', 0);
-  });
+  // Vivid cerulean blue sky
+  const skyGrad = ctx.createLinearGradient(0, 8, 0, 224);
+  skyGrad.addColorStop(0, '#0E8AE6');
+  skyGrad.addColorStop(1, '#58D1FF');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(200, 0, 200, 226);
 
-  // ODDITY 6: Golden Crescent Moon vs Big Smiling Full Moon!
-  if (!isDiff) {
-    fillStrokeCircle(ctx, 108, 114, 28, '#FFD452', 2.4);
-    ctx.fillStyle = '#151936';
+  // Smiling sun upper-left of window
+  const sunX = 242;
+  const sunY = 66;
+  ctx.save();
+  ctx.strokeStyle = '#FFE44D';
+  ctx.lineWidth = 3.5;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + t * 0.25;
     ctx.beginPath();
-    ctx.arc(122, 106, 25, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    fillStrokeCircle(ctx, 108, 116, 34, '#FFE066', 2.8);
-    fillStrokeCircle(ctx, 94, 108, 5, '#EAB026', 0);
-    fillStrokeCircle(ctx, 124, 126, 7, '#EAB026', 0);
-    // Cute smiling face on full moon
-    fillStrokeCircle(ctx, 98, 112, 3, INK, 0);
-    fillStrokeCircle(ctx, 118, 112, 3, INK, 0);
-    setInk(ctx, 2.2);
-    ctx.beginPath();
-    ctx.arc(108, 118, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.moveTo(sunX + Math.cos(a) * 20, sunY + Math.sin(a) * 20);
+    ctx.lineTo(sunX + Math.cos(a) * 28, sunY + Math.sin(a) * 28);
     ctx.stroke();
   }
-
-  // Distant dark pine treetops
-  ctx.fillStyle = '#1F3A3D';
-  ctx.beginPath();
-  ctx.moveTo(30, 260);
-  ctx.lineTo(68, 212);
-  ctx.lineTo(106, 240);
-  ctx.lineTo(146, 204);
-  ctx.lineTo(182, 260);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
+  inkCircle(ctx, sunX, sunY, 16, '#FFD21F', 2.5);
 
-  // Arched window wooden frame & panes
-  setInk(ctx, 3.5);
+  // Drifting puffy cream clouds
+  const cloudDrift = Math.sin(t * 0.6) * 8;
+  ctx.fillStyle = '#FFFDF5';
   ctx.beginPath();
-  ctx.moveTo(36, 260);
-  ctx.lineTo(36, 110);
-  ctx.arc(106, 110, 70, Math.PI, 0);
-  ctx.lineTo(176, 260);
-  ctx.closePath();
-  ctx.stroke();
-  setInk(ctx, 2.6);
-  ctx.beginPath();
-  ctx.moveTo(106, 40);
-  ctx.lineTo(106, 260);
-  ctx.moveTo(36, 178);
-  ctx.lineTo(176, 178);
-  ctx.stroke();
-  fillStrokeRoundRect(ctx, 28, 258, 156, 14, 4, '#6B3D24', 2.5);
+  ctx.arc(332 + cloudDrift, 72, 16, 0, Math.PI * 2);
+  ctx.arc(350 + cloudDrift, 68, 20, 0, Math.PI * 2);
+  ctx.arc(368 + cloudDrift, 75, 14, 0, Math.PI * 2);
+  ctx.fill();
 
-  // Potted botanical fern on window sill (clean, unobstructed decoy prop)
-  fillStrokeRoundRect(ctx, 52, 236, 30, 22, 4, '#C9633B', 2.2);
-  ctx.fillStyle = '#409E66';
-  for (let i = -2; i <= 2; i++) {
+  // Lush emerald garden hills outside
+  ctx.fillStyle = '#2BB656';
+  ctx.beginPath();
+  ctx.arc(250, 232, 74, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#1E9645';
+  ctx.beginPath();
+  ctx.arc(352, 236, 70, Math.PI, 0);
+  ctx.fill();
+
+  // Red gingham side curtains
+  for (const side of [-1, 1]) {
     ctx.save();
-    ctx.translate(67, 236);
-    ctx.rotate(i * 0.34);
-    fillStrokeEllipse(ctx, 0, -14, 5, 14, i % 2 === 0 ? '#409E66' : '#58BA7D', 1.8);
+    ctx.beginPath();
+    if (side === -1) {
+      ctx.moveTo(206, 4);
+      ctx.lineTo(246, 4);
+      ctx.quadraticCurveTo(234, 108, 218, 218);
+      ctx.lineTo(206, 218);
+    } else {
+      ctx.moveTo(394, 4);
+      ctx.lineTo(354, 4);
+      ctx.quadraticCurveTo(366, 108, 382, 218);
+      ctx.lineTo(394, 218);
+    }
+    ctx.closePath();
+    fillStroke(ctx, '#E63946', 2.5);
     ctx.restore();
   }
+  ctx.restore(); // end clip
 
-  // 4. Tall Mahogany Bookcases (center & right) packed with colorful books
-  const drawBookcase = (bx, bw) => {
-    fillStrokeRect(ctx, bx, 36, bw, 346, '#5A2E1B', 2.8);
-    fillStrokeRect(ctx, bx - 6, 26, bw + 12, 14, '#733D24', 2.6);
-    const colors = ['#D94A38', '#258A7E', '#EAB026', '#4E7BC8', '#C95A82', '#649E48', '#F28B38'];
-    for (let shelf = 0; shelf < 4; shelf++) {
-      const sy = 104 + shelf * 68;
-      fillStrokeRect(ctx, bx + 6, sy, bw - 12, 9, '#7D4428', 2);
-      let cx = bx + 12;
-      let idx = shelf * 5 + Math.floor(bx / 40);
-      while (cx < bx + bw - 22) {
-        const w = 13 + (idx % 3) * 4;
-        const h = 42 + (idx % 4) * 5;
-        fillStrokeRect(ctx, cx, sy - h, w, h, colors[idx % colors.length], 1.8);
-        cx += w + 2;
-        idx++;
+  // Window frame mullions
+  setupInk(ctx, 4);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(300, 12);
+  ctx.lineTo(300, 224);
+  ctx.moveTo(206, 118);
+  ctx.lineTo(394, 118);
+  setupInk(ctx, 4);
+  ctx.stroke();
+  ctx.restore();
+
+  // Window sill
+  inkRoundRect(ctx, 192, 214, 216, 18, 6, '#FFF7E2', 3);
+
+  // 4. Upper-left wooden shelf + hanging copper pot rack
+  inkRoundRect(ctx, 22, 162, 162, 14, 5, '#B86228', 3);
+  inkRect(ctx, 44, 176, 12, 18, '#8C4317', 2.5);
+  inkRect(ctx, 152, 176, 12, 18, '#8C4317', 2.5);
+
+  // Small spice jars & flour tin on left shelf
+  inkRoundRect(ctx, 32, 118, 34, 44, 6, '#FF6B35', 3);
+  inkRoundRect(ctx, 36, 108, 26, 12, 4, '#FFF6DC', 2.5);
+  inkRect(ctx, 38, 130, 22, 16, '#FFF8E6', 2);
+
+  // Hanging copper skillet & ladle beneath shelf
+  inkRect(ctx, 36, 194, 132, 6, '#3B4252', 2.5);
+  // Skillet
+  inkRect(ctx, 56, 200, 6, 22, '#D97236', 2.5);
+  inkCircle(ctx, 59, 240, 20, '#E87A3C', 3);
+  inkCircle(ctx, 59, 240, 13, '#C75820', 2);
+  // Blue colander
+  inkRect(ctx, 118, 200, 6, 16, '#2678B2', 2.5);
+  ctx.beginPath();
+  ctx.arc(121, 228, 19, 0, Math.PI);
+  ctx.closePath();
+  fillStroke(ctx, '#2E93D1', 3);
+
+  // 5. Right-side kitchen memo board & hanging apron
+  inkRoundRect(ctx, 412, 202, 76, 48, 6, '#D99B52', 3);
+  inkRect(ctx, 420, 210, 24, 26, '#FFFDF5', 2);
+  inkRect(ctx, 450, 214, 28, 22, '#FFE066', 2);
+  inkCircle(ctx, 432, 212, 4, '#E63946', 1.5);
+  inkCircle(ctx, 464, 216, 4, '#1D84B5', 1.5);
+
+  // Hanging striped oven mitt right wall
+  inkRoundRect(ctx, 518, 214, 34, 44, 14, '#FF5D73', 3);
+  inkCircle(ctx, 518, 242, 10, '#FF5D73', 3);
+  inkRect(ctx, 520, 216, 30, 8, '#FFF7E2', 2);
+
+  // 6. Checkered crimson-and-cream linoleum floor (lower third)
+  ctx.save();
+  ctx.fillStyle = '#FFF6DF';
+  ctx.fillRect(0, 462, 600, 158);
+  const tileW = 46;
+  const tileH = 34;
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 15; c++) {
+      if ((r + c) % 2 === 0) {
+        ctx.fillStyle = '#DF3642';
+        ctx.fillRect(c * tileW - 10, 462 + r * tileH, tileW, tileH);
       }
     }
-  };
-  drawBookcase(452, 164);
-
-  // Lower wainscoted shelves in middle behind portrait
-  fillStrokeRect(ctx, 214, 214, 220, 168, '#5A2E1B', 2.6);
-  fillStrokeRect(ctx, 220, 278, 208, 9, '#7D4428', 2);
-  const midColors = ['#EAB026', '#258A7E', '#D94A38', '#5B7BC0', '#E07A5F', '#4A9E6A'];
-  for (let i = 0; i < 11; i++) {
-    const h = 40 + (i % 3) * 6;
-    fillStrokeRect(ctx, 228 + i * 17, 278 - h, 15, h, midColors[i % midColors.length], 1.8);
-  }
-
-  // 5. ODDITY 3: Framed Portrait Painting (top-center, x: 326, y: 120) — Professor vs Monocle Cat!
-  ctx.save();
-  ctx.translate(326, 120);
-  shadowOval(ctx, 4, 8, 56, 66, 0.22);
-  fillStrokeRoundRect(ctx, -56, -68, 112, 136, 8, '#E3AB36', 3); // ornate gold frame
-  fillStrokeRect(ctx, -44, -56, 88, 112, '#355E58', 2.2); // teal portrait canvas
-  if (!isDiff) {
-    // Stern Victorian Professor
-    fillStrokeEllipse(ctx, 0, 38, 34, 28, '#282529', 2.2); // coat
-    // White cravat
-    fillStrokeRect(ctx, -8, 18, 16, 22, '#FAF4E4', 1.8);
-    // Head & bald dome
-    fillStrokeEllipse(ctx, 0, -10, 22, 26, '#F2C6A0', 2.4);
-    // Side hair tufts
-    fillStrokeCircle(ctx, -22, -12, 8, '#EAE4D8', 2);
-    fillStrokeCircle(ctx, 22, -12, 8, '#EAE4D8', 2);
-    // Bushy handlebar mustache
-    ctx.fillStyle = '#EAE4D8';
-    ctx.beginPath();
-    ctx.ellipse(-10, 4, 14, 6, -0.2, 0, Math.PI * 2);
-    ctx.ellipse(10, 4, 14, 6, 0.2, 0, Math.PI * 2);
-    ctx.fill();
-    setInk(ctx, 2);
-    ctx.stroke();
-    // Eyes & stern brows
-    fillStrokeCircle(ctx, -8, -14, 2.8, INK, 0);
-    fillStrokeCircle(ctx, 8, -14, 2.8, INK, 0);
-    setInk(ctx, 2.4);
-    ctx.beginPath();
-    ctx.moveTo(-15, -21);
-    ctx.lineTo(-3, -19);
-    ctx.moveTo(15, -21);
-    ctx.lineTo(3, -19);
-    ctx.stroke();
-  } else {
-    // Posh Tuxedo Cat wearing a golden monocle & crimson bow tie!
-    fillStrokeEllipse(ctx, 0, 38, 32, 26, '#232024', 2.4);
-    // White tuxedo bib
-    ctx.fillStyle = '#FFFDF7';
-    ctx.beginPath();
-    ctx.moveTo(-14, 18);
-    ctx.lineTo(14, 18);
-    ctx.lineTo(0, 48);
-    ctx.closePath();
-    ctx.fill();
-    // Red bow tie
-    ctx.fillStyle = '#D93829';
-    ctx.beginPath();
-    ctx.moveTo(0, 22);
-    ctx.lineTo(-14, 14);
-    ctx.lineTo(-14, 30);
-    ctx.closePath();
-    ctx.moveTo(0, 22);
-    ctx.lineTo(14, 14);
-    ctx.lineTo(14, 30);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2);
-    ctx.stroke();
-    // Tuxedo cat head & pointed ears
-    fillStrokeCircle(ctx, 0, -10, 24, '#232024', 2.4);
-    ctx.fillStyle = '#232024';
-    ctx.beginPath();
-    ctx.moveTo(-20, -24);
-    ctx.lineTo(-24, -46);
-    ctx.lineTo(-6, -32);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(20, -24);
-    ctx.lineTo(24, -46);
-    ctx.lineTo(6, -32);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // White muzzle
-    fillStrokeEllipse(ctx, 0, -2, 13, 9, '#FFFDF7', 0);
-    fillStrokeCircle(ctx, 0, -4, 3, '#EA6464', 1.4);
-    // Golden monocle + chain!
-    fillStrokeCircle(ctx, -9, -13, 4.5, '#FFD452', 1.5);
-    fillStrokeCircle(ctx, -9, -13, 2, INK, 0);
-    fillStrokeCircle(ctx, 10, -13, 9, 'rgba(200, 245, 255, 0.38)', 2.4);
-    ctx.strokeStyle = '#FFD452';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(10, -13, 9, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(19, -12);
-    ctx.quadraticCurveTo(28, 4, 22, 22);
-    ctx.stroke();
   }
   ctx.restore();
-
-  // 6. Rolling Wooden Library Ladder + ODDITY 1: Owl Eyewear (x: 192, y: 214)
-  setInk(ctx, 5);
-  ctx.strokeStyle = '#B8763C';
+  // Floor horizon line
+  setupInk(ctx, 3.5);
   ctx.beginPath();
-  ctx.moveTo(182, 50);
-  ctx.lineTo(156, 382);
-  ctx.moveTo(222, 50);
-  ctx.lineTo(196, 382);
+  ctx.moveTo(0, 462);
+  ctx.lineTo(600, 462);
   ctx.stroke();
-  setInk(ctx, 2.2);
-  for (let r = 0; r < 8; r++) {
-    const ry = 82 + r * 38;
-    const rx = 180 - r * 3;
-    fillStrokeRect(ctx, rx, ry, 40, 6, '#C98446', 1.8);
+
+  // Warm teal woven oval kitchen rug center-bottom
+  shadowEllipse(ctx, 305, 560, 128, 34, 0.22);
+  inkEllipse(ctx, 305, 556, 124, 32, '#1393A8', 3);
+  inkEllipse(ctx, 305, 556, 98, 22, '#FFD23F', 2.5);
+  inkEllipse(ctx, 305, 556, 68, 13, '#F2545B', 2.5);
+
+  // 7. Kitchen Countertop & Cream/Red Cabinets
+  inkRect(ctx, 0, 384, 600, 84, '#FFF2CC', 3);
+  // Cabinet doors
+  for (let i = 0; i < 4; i++) {
+    const cx = 18 + i * 144;
+    inkRoundRect(ctx, cx, 396, 128, 62, 6, i === 1 ? '#20A4B8' : '#FFE49E', 2.5);
+    inkCircle(ctx, cx + 64, 412, 5, '#E63946', 2);
   }
+  // Oak countertop slab
+  inkRoundRect(ctx, -6, 362, 612, 26, 6, '#D98236', 3.5);
+  ctx.fillStyle = 'rgba(255,235,190,0.38)';
+  ctx.fillRect(0, 366, 600, 6);
 
-  // Wise Brown Owl perched on ladder!
-  ctx.save();
-  ctx.translate(192, 214);
-  // Plump feathered body
-  fillStrokeEllipse(ctx, 0, 12, 27, 32, '#8F5834', 2.6);
-  fillStrokeEllipse(ctx, 0, 18, 17, 22, '#E8CCA2', 2);
-  // Belly chevron feathers
-  setInk(ctx, 1.8);
-  for (let row = 0; row < 3; row++) {
-    ctx.beginPath();
-    ctx.arc(-6, 12 + row * 9, 4, 0, Math.PI);
-    ctx.arc(6, 12 + row * 9, 4, 0, Math.PI);
-    ctx.stroke();
-  }
-  // Wings
-  fillStrokeEllipse(ctx, -24, 14, 8, 22, '#6E4022', 2.2, 0.12);
-  fillStrokeEllipse(ctx, 24, 14, 8, 22, '#6E4022', 2.2, -0.12);
-  // Head & ear tufts
-  fillStrokeCircle(ctx, 0, -18, 23, '#8F5834', 2.6);
-  ctx.fillStyle = '#6E4022';
-  ctx.beginPath();
-  ctx.moveTo(-18, -32);
-  ctx.lineTo(-26, -48);
-  ctx.lineTo(-6, -38);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(18, -32);
-  ctx.lineTo(26, -48);
-  ctx.lineTo(6, -38);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // Beak
-  ctx.fillStyle = '#F2A324';
-  ctx.beginPath();
-  ctx.moveTo(-5, -14);
-  ctx.lineTo(5, -14);
-  ctx.lineTo(0, -4);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2);
-  ctx.stroke();
+  // Stove burner pad under teapot
+  inkRoundRect(ctx, 64, 356, 128, 12, 5, '#333C4A', 3);
 
-  // EYEWEAR SWAP: Round Gold Spectacles vs Turquoise Star-Shaped Sunglasses!
-  if (!isDiff) {
-    fillStrokeCircle(ctx, -10, -21, 9, '#FFFDF7', 2.4);
-    fillStrokeCircle(ctx, 10, -21, 9, '#FFFDF7', 2.4);
-    fillStrokeCircle(ctx, -10, -21, 4, INK, 0);
-    fillStrokeCircle(ctx, 10, -21, 4, INK, 0);
-    ctx.strokeStyle = '#EAB026';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(-10, -21, 9, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(10, -21, 9, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-1, -21);
-    ctx.lineTo(1, -21);
-    ctx.stroke();
+  // Ceramic mug + rolling pin + salt/pepper shakers on counter
+  inkRoundRect(ctx, 212, 336, 32, 28, 5, '#22B5B8', 3);
+  ctx.beginPath();
+  ctx.arc(246, 350, 8, -Math.PI / 2, Math.PI / 2);
+  setupInk(ctx, 3);
+  ctx.stroke();
+  // Rolling pin
+  inkRoundRect(ctx, 364, 348, 56, 14, 6, '#F2C185', 2.5);
+  inkRoundRect(ctx, 354, 351, 12, 8, 3, '#E63946', 2);
+  inkRoundRect(ctx, 418, 351, 12, 8, 3, '#E63946', 2);
+
+  // ================= 8 BIG COMICAL ODDITIES (KITCHEN) =================
+
+  // ODDITY 1 (k1): Cookie Jar on upper-left shelf (x:126, y:126)
+  // Original: Red polka-dot cookie jar closed | Mod: Lime-green jar with giant purple octopus tentacle grabbing a cookie!
+  shadowEllipse(ctx, 126, 162, 34, 7, 0.2);
+  if (!isMod) {
+    inkRoundRect(ctx, 94, 96, 64, 66, 16, '#E63946', 3.5);
+    // White polka dots
+    for (const [dx, dy] of [[110, 118], [136, 114], [122, 140], [146, 142], [106, 146]]) {
+      inkCircle(ctx, dx, dy, 6, '#FFFDF5', 2);
+    }
+    inkRoundRect(ctx, 88, 86, 76, 15, 7, '#FFF6DA', 3);
+    inkCircle(ctx, 126, 78, 9, '#FFD21F', 3);
   } else {
-    // Huge funky turquoise star sunglasses!
-    ctx.fillStyle = '#1CD4C4';
-    setInk(ctx, 2.4);
-    drawStarPath(ctx, -12, -21, 15, 7, 5);
-    ctx.fill();
-    ctx.stroke();
-    drawStarPath(ctx, 12, -21, 15, 7, 5);
-    ctx.fill();
-    ctx.stroke();
-    // Bright white lens glint
-    ctx.strokeStyle = '#FFFDF7';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-16, -24);
-    ctx.lineTo(-9, -18);
-    ctx.moveTo(8, -24);
-    ctx.lineTo(15, -18);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 7. ODDITY 7: Parlor Rug on Floor (bottom center, x: 320, y: 458)
-  ctx.save();
-  ctx.translate(320, 458);
-  if (!isDiff) {
-    fillStrokeEllipse(ctx, 0, 0, 168, 42, '#F3E5C8', 2.8);
-    fillStrokeEllipse(ctx, 0, 0, 140, 30, '#248078', 2.2);
-    fillStrokeEllipse(ctx, 0, 0, 106, 20, '#F3E5C8', 2);
-  } else {
-    fillStrokeEllipse(ctx, 0, 0, 168, 42, '#D93829', 2.8);
-    fillStrokeEllipse(ctx, 0, 0, 140, 30, '#EAB026', 2.2);
-    fillStrokeEllipse(ctx, 0, 0, 106, 20, '#D93829', 2);
-    ctx.fillStyle = '#FFE066';
-    drawStarPath(ctx, 0, 0, 26, 12, 8);
-    ctx.fill();
-    setInk(ctx, 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 8. Velvet Winged Armchair (left) + ODDITY 8: Wax-Sealed Scroll (x: 102, y: 374)
-  ctx.save();
-  ctx.translate(98, 368);
-  shadowOval(ctx, 0, 44, 56, 12, 0.24);
-  fillStrokeRoundRect(ctx, -46, -54, 92, 82, 18, '#B8333D', 2.8);
-  fillStrokeRoundRect(ctx, -56, -8, 22, 46, 8, '#9C2831', 2.6);
-  fillStrokeRoundRect(ctx, 34, -8, 22, 46, 8, '#9C2831', 2.6);
-  fillStrokeRoundRect(ctx, -38, 12, 76, 26, 8, '#D1444E', 2.5);
-  fillStrokeRect(ctx, -38, 38, 10, 16, '#4D2818', 2);
-  fillStrokeRect(ctx, 28, 38, 10, 16, '#4D2818', 2);
-  // ODDITY 8: Rolled Parchment Scroll resting on seat (present Left, missing Right)
-  if (!isDiff) {
+    inkRoundRect(ctx, 94, 98, 64, 64, 16, '#48D14A', 3.5);
+    // Tilted lid popped open cleanly to the left
     ctx.save();
-    ctx.translate(4, 4);
-    ctx.rotate(-0.18);
-    fillStrokeRoundRect(ctx, -30, -10, 60, 20, 8, '#FCECC9', 2.4);
-    fillStrokeCircle(ctx, -28, 0, 8, '#EAD2A2', 2.2);
-    fillStrokeRect(ctx, -4, -10, 8, 20, '#248078', 2);
-    fillStrokeCircle(ctx, 0, 2, 7, '#FFD14B', 2);
+    ctx.translate(92, 84);
+    ctx.rotate(-0.52);
+    inkRoundRect(ctx, -32, -8, 64, 13, 6, '#FFF6DA', 3);
+    inkCircle(ctx, 0, -15, 7.5, '#FFD21F', 2.5);
+    ctx.restore();
+    // Giant purple octopus tentacle curling out cleanly to the right holding a chocolate chip cookie!
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(120, 100);
+    ctx.bezierCurveTo(116, 56, 148, 36, 170, 62);
+    ctx.bezierCurveTo(178, 72, 162, 82, 154, 72);
+    ctx.bezierCurveTo(144, 58, 132, 72, 136, 100);
+    ctx.closePath();
+    fillStroke(ctx, '#9B38D9', 3.5);
+    // Suction cups
+    for (const [sx, sy] of [[124, 74], [134, 58], [150, 54]]) {
+      inkCircle(ctx, sx, sy, 4, '#FF9CE6', 1.5);
+    }
+    // Cookie in tentacle tip
+    inkCircle(ctx, 170, 68, 14, '#E09B4B', 3);
+    inkCircle(ctx, 165, 64, 2.5, '#4A2611', 0);
+    inkCircle(ctx, 174, 65, 2.5, '#4A2611', 0);
+    inkCircle(ctx, 169, 73, 2.5, '#4A2611', 0);
+    ctx.restore();
+    // Peeking cartoon eyes inside jar rim
+    inkCircle(ctx, 114, 126, 9, '#FFFDF5', 2.5);
+    inkCircle(ctx, 136, 126, 9, '#FFFDF5', 2.5);
+    inkCircle(ctx, 116, 126, 4, INK, 0);
+    inkCircle(ctx, 138, 126, 4, INK, 0);
+  }
+
+  // ODDITY 2 (k2): Potted Cactus on sunny windowsill (x:300, y:168)
+  // Original: Flowering green cactus | Mod: Cactus wearing giant hot-pink sunglasses & handlebar mustache!
+  shadowEllipse(ctx, 300, 214, 30, 6, 0.2);
+  // Terracotta pot
+  ctx.beginPath();
+  ctx.moveTo(276, 184);
+  ctx.lineTo(324, 184);
+  ctx.lineTo(316, 216);
+  ctx.lineTo(284, 216);
+  ctx.closePath();
+  fillStroke(ctx, '#E0623B', 3);
+  inkRoundRect(ctx, 271, 174, 58, 12, 4, '#F07A4B', 3);
+  // Cactus body & arms
+  inkRoundRect(ctx, 282, 116, 36, 62, 18, '#28B85B', 3.5);
+  inkRoundRect(ctx, 260, 136, 24, 15, 7, '#28B85B', 3);
+  inkRoundRect(ctx, 260, 118, 14, 28, 7, '#28B85B', 3);
+  inkRoundRect(ctx, 316, 144, 24, 15, 7, '#28B85B', 3);
+  inkRoundRect(ctx, 326, 126, 14, 28, 7, '#28B85B', 3);
+  if (!isMod) {
+    // Pink cactus flowers on top
+    inkCircle(ctx, 290, 114, 9, '#FF5E99', 2.5);
+    inkCircle(ctx, 310, 114, 9, '#FF5E99', 2.5);
+    inkCircle(ctx, 300, 106, 10, '#FF85B3', 2.5);
+    inkCircle(ctx, 300, 112, 5, '#FFD21F', 2);
+  } else {
+    // Giant hot-pink sunglasses
+    inkRoundRect(ctx, 270, 126, 28, 20, 6, '#FF2E93', 3);
+    inkRoundRect(ctx, 302, 126, 28, 20, 6, '#FF2E93', 3);
+    inkRect(ctx, 296, 132, 8, 5, INK, 0);
+    // White lens shine
+    ctx.strokeStyle = '#FFFDF5';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(276, 132);
+    ctx.lineTo(284, 140);
+    ctx.moveTo(308, 132);
+    ctx.lineTo(316, 140);
+    ctx.stroke();
+    // Big black handlebar mustache!
+    ctx.beginPath();
+    ctx.moveTo(300, 156);
+    ctx.bezierCurveTo(288, 148, 272, 166, 264, 154);
+    ctx.bezierCurveTo(268, 174, 292, 168, 300, 162);
+    ctx.bezierCurveTo(308, 168, 332, 174, 336, 154);
+    ctx.bezierCurveTo(328, 166, 312, 148, 300, 156);
+    ctx.closePath();
+    fillStroke(ctx, '#1C1B29', 2);
+  }
+
+  // ODDITY 3 (k3): Wall Cuckoo Clock (x:496, y:118)
+  // Original: Wooden cuckoo bird | Mod: Bright green frog in giant red bowtie popping out!
+  // Pendulum & pine weights
+  const pendSwing = Math.sin(t * 2.8) * 10;
+  setupInk(ctx, 3);
+  ctx.beginPath();
+  ctx.moveTo(496, 158);
+  ctx.lineTo(496 + pendSwing, 198);
+  ctx.stroke();
+  inkCircle(ctx, 496 + pendSwing, 198, 10, '#FFD21F', 2.5);
+  // Chalet clock house
+  inkRoundRect(ctx, 448, 78, 96, 86, 8, '#A65426', 3.5);
+  // Pitched roof
+  ctx.beginPath();
+  ctx.moveTo(436, 84);
+  ctx.lineTo(496, 38);
+  ctx.lineTo(556, 84);
+  ctx.closePath();
+  fillStroke(ctx, '#E63946', 3.5);
+  // Clock face below door
+  inkCircle(ctx, 496, 136, 20, '#FFFDF5', 3);
+  setupInk(ctx, 2.5);
+  ctx.beginPath();
+  ctx.moveTo(496, 136);
+  ctx.lineTo(496, 122);
+  ctx.moveTo(496, 136);
+  ctx.lineTo(508, 136);
+  ctx.stroke();
+  // Open cuckoo doorway
+  inkRoundRect(ctx, 476, 74, 40, 36, 14, '#2A1812', 3);
+  if (!isMod) {
+    // Classic sky-blue wooden cuckoo bird
+    inkCircle(ctx, 496, 94, 15, '#3AA7E8', 3);
+    ctx.beginPath();
+    ctx.moveTo(508, 90);
+    ctx.lineTo(524, 95);
+    ctx.lineTo(508, 100);
+    ctx.closePath();
+    fillStroke(ctx, '#FFD21F', 2.5);
+    inkCircle(ctx, 500, 90, 3, INK, 0);
+  } else {
+    // Giant bright green frog with bulging eyes & red bowtie popping out!
+    inkEllipse(ctx, 496, 96, 24, 17, '#3AD948', 3.5);
+    inkCircle(ctx, 482, 80, 10, '#3AD948', 3);
+    inkCircle(ctx, 510, 80, 10, '#3AD948', 3);
+    inkCircle(ctx, 482, 80, 5, '#FFFDF5', 1.5);
+    inkCircle(ctx, 510, 80, 5, '#FFFDF5', 1.5);
+    inkCircle(ctx, 483, 80, 2.5, INK, 0);
+    inkCircle(ctx, 511, 80, 2.5, INK, 0);
+    // Wide grin
+    ctx.beginPath();
+    ctx.arc(496, 96, 13, 0.15, Math.PI - 0.15);
+    setupInk(ctx, 2.5);
+    ctx.stroke();
+    // Red bowtie
+    ctx.beginPath();
+    ctx.moveTo(496, 111);
+    ctx.lineTo(480, 104);
+    ctx.lineTo(480, 118);
+    ctx.closePath();
+    ctx.moveTo(496, 111);
+    ctx.lineTo(512, 104);
+    ctx.lineTo(512, 118);
+    ctx.closePath();
+    fillStroke(ctx, '#FF2442', 2.5);
+    inkCircle(ctx, 496, 111, 4, '#FFD21F', 2);
+  }
+
+  // ODDITY 4 (k4): Giant Crimson Teapot on Stove (x:126, y:304)
+  // Original: Brass dome lid knob + steam | Mod: Blue-striped snorkel & diving goggles popping out of the lid!
+  drawSteam(ctx, 184, 286, t);
+  // Handle & spout
+  ctx.beginPath();
+  ctx.arc(78, 314, 24, Math.PI * 0.5, Math.PI * 1.5);
+  setupInk(ctx, 7);
+  ctx.stroke();
+  ctx.strokeStyle = '#FFD21F';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(164, 322);
+  ctx.quadraticCurveTo(188, 312, 192, 290);
+  ctx.lineTo(180, 288);
+  ctx.quadraticCurveTo(174, 304, 158, 308);
+  ctx.closePath();
+  fillStroke(ctx, '#E63946', 3.5);
+  // Teapot round belly
+  inkEllipse(ctx, 124, 324, 48, 36, '#E63946', 3.5);
+  // Gloss highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.34)';
+  ctx.beginPath();
+  ctx.ellipse(104, 310, 14, 7, -0.45, 0, Math.PI * 2);
+  ctx.fill();
+  // Lid rim
+  inkEllipse(ctx, 124, 292, 32, 10, '#FFF6DA', 3);
+  if (!isMod) {
+    inkCircle(ctx, 124, 280, 10, '#FFD21F', 3);
+  } else {
+    // Diving goggles + striped blue snorkel tube emerging from teapot!
+    // Snorkel tube
+    ctx.beginPath();
+    ctx.moveTo(148, 286);
+    ctx.lineTo(156, 242);
+    ctx.lineTo(174, 242);
+    ctx.lineTo(174, 253);
+    ctx.lineTo(165, 253);
+    ctx.lineTo(159, 288);
+    ctx.closePath();
+    fillStroke(ctx, '#1DA1F2', 3);
+    inkRect(ctx, 166, 239, 12, 17, '#FFD21F', 2.5);
+    // Diving goggles on teapot upper front
+    inkRoundRect(ctx, 94, 272, 60, 28, 12, '#00D2FF', 3.5);
+    inkRoundRect(ctx, 100, 278, 48, 16, 8, '#C8F6FF', 2.5);
+    inkCircle(ctx, 114, 286, 5, INK, 0);
+    inkCircle(ctx, 136, 286, 5, INK, 0);
+  }
+
+  // ODDITY 5 (k5): Tall Stack of Pancakes (x:304, y:330)
+  // Original: Butter pat + red strawberry | Mod: Bright yellow rubber ducky perched on top!
+  inkEllipse(ctx, 304, 362, 54, 12, '#FFFDF5', 3);
+  for (let i = 0; i < 4; i++) {
+    const py = 354 - i * 10;
+    inkEllipse(ctx, 304, py, 40 - i * 2, 10, '#F5A631', 3);
+  }
+  // Golden syrup drips
+  ctx.beginPath();
+  ctx.moveTo(276, 324);
+  ctx.quadraticCurveTo(304, 316, 332, 324);
+  ctx.lineTo(328, 342);
+  ctx.quadraticCurveTo(322, 348, 318, 336);
+  ctx.quadraticCurveTo(304, 346, 294, 334);
+  ctx.quadraticCurveTo(286, 348, 280, 336);
+  ctx.closePath();
+  fillStroke(ctx, '#B54B12', 2.5);
+  if (!isMod) {
+    // Melting butter pat + strawberry
+    inkRoundRect(ctx, 292, 310, 24, 14, 4, '#FFE95C', 2.5);
+    ctx.beginPath();
+    ctx.arc(316, 308, 10, 0, Math.PI * 2);
+    fillStroke(ctx, '#E63946', 2.5);
+  } else {
+    // Cheerful bright yellow rubber ducky perched on pancakes!
+    inkEllipse(ctx, 304, 308, 24, 15, '#FFE01B', 3);
+    inkCircle(ctx, 318, 290, 14, '#FFE01B', 3);
+    // Orange duck beak
+    inkEllipse(ctx, 334, 292, 9, 5, '#FF6B1A', 2.5);
+    inkCircle(ctx, 322, 287, 3.2, INK, 0);
+    // Wing detail
+    ctx.beginPath();
+    ctx.arc(298, 308, 10, 0.2, Math.PI - 0.3);
+    setupInk(ctx, 2.5);
+    ctx.stroke();
+  }
+
+  // ODDITY 6 (k6): Retro Chrome Toaster (x:488, y:322)
+  // Original: Two golden toast slices | Mod: Two mismatched colorful argyle socks popping out!
+  if (!isMod) {
+    // Two golden toast slices
+    inkRoundRect(ctx, 456, 278, 34, 42, 10, '#E89B42', 3);
+    inkRoundRect(ctx, 492, 282, 34, 40, 10, '#F2AE52', 3);
+  } else {
+    // Left bright magenta sock with yellow toe & stripes
+    ctx.save();
+    ctx.translate(472, 286);
+    ctx.rotate(-0.22);
+    inkRoundRect(ctx, -14, -34, 26, 46, 10, '#FF2E93', 3);
+    inkRoundRect(ctx, -14, -34, 26, 10, 4, '#FFD21F', 2.5);
+    inkEllipse(ctx, 10, -28, 12, 9, '#00D2FF', 2.5);
+    ctx.restore();
+    // Right vivid lime sock with purple stripes
+    ctx.save();
+    ctx.translate(510, 286);
+    ctx.rotate(0.26);
+    inkRoundRect(ctx, -12, -36, 26, 48, 10, '#36D954', 3);
+    inkRoundRect(ctx, -12, -24, 26, 9, 2, '#9B38D9', 2);
+    inkEllipse(ctx, 12, -30, 12, 9, '#FF6B35', 2.5);
     ctx.restore();
   }
-  ctx.restore();
+  // Toaster glossy aqua body
+  inkRoundRect(ctx, 444, 306, 92, 58, 16, '#22C1D6', 3.5);
+  inkRect(ctx, 456, 316, 12, 36, 'rgba(255,255,255,0.45)', 0);
+  // Lever
+  inkRoundRect(ctx, 534, 326, 14, 10, 4, '#E63946', 2.5);
+  inkCircle(ctx, 464, 348, 7, '#FFFDF5', 2.5);
 
-  // 9. Central Oak Study Desk + ODDITY 5: Banker's Lamp + ODDITY 2: Globe vs Giant Yarn Ball!
-  shadowOval(ctx, 354, 412, 134, 14, 0.24);
-  fillStrokeRoundRect(ctx, 226, 332, 256, 18, 4, '#A66235', 2.8);
-  fillStrokeRect(ctx, 238, 350, 58, 62, '#7D4424', 2.6);
-  fillStrokeRect(ctx, 412, 350, 58, 62, '#7D4424', 2.6);
-  fillStrokeCircle(ctx, 267, 376, 4.5, '#EAB026', 1.8);
-  fillStrokeCircle(ctx, 441, 376, 4.5, '#EAB026', 1.8);
-
-  // Inkwell & white feather quill (decoy prop)
-  fillStrokeRoundRect(ctx, 336, 314, 20, 18, 4, '#242733', 2.2);
-  ctx.fillStyle = '#FFFDF7';
+  // ODDITY 7 (k7): Ginger Cat on Stool (x:108, y:516)
+  // Original: Sleepy curled ginger cat | Mod: Wide-eyed ginger cat wearing a tall white chef toque & holding a wooden spoon!
+  shadowEllipse(ctx, 108, 594, 52, 12, 0.25);
+  // Wooden kitchen stool
+  inkRect(ctx, 74, 536, 12, 58, '#A65426', 3);
+  inkRect(ctx, 130, 536, 12, 58, '#A65426', 3);
+  inkRect(ctx, 76, 566, 64, 9, '#8A4219', 2.5);
+  inkRoundRect(ctx, 60, 524, 96, 16, 7, '#E38B3A', 3.5);
+  // Ginger cat body
+  inkEllipse(ctx, 108, 504, 36, 26, '#FF8C24', 3.5);
+  // Curled tail
   ctx.beginPath();
-  ctx.moveTo(348, 316);
-  ctx.quadraticCurveTo(366, 282, 378, 274);
-  ctx.quadraticCurveTo(366, 304, 352, 316);
-  ctx.fill();
-  setInk(ctx, 2);
+  ctx.arc(146, 506, 14, -Math.PI * 0.6, Math.PI * 0.7);
+  setupInk(ctx, 9);
   ctx.stroke();
-
-  // ODDITY 5: Banker's Lamp (x: 274, y: 298) — Emerald Green vs Bright Tangerine Shade!
-  ctx.save();
-  ctx.translate(274, 304);
-  // Warm glow pool on desk
-  ctx.fillStyle = isDiff ? 'rgba(255, 138, 61, 0.24)' : 'rgba(130, 235, 180, 0.22)';
-  ctx.beginPath();
-  ctx.moveTo(-26, -12);
-  ctx.lineTo(26, -12);
-  ctx.lineTo(44, 28);
-  ctx.lineTo(-44, 28);
-  ctx.closePath();
-  ctx.fill();
-  // Brass stem & base
-  fillStrokeRect(ctx, -4, -18, 8, 42, '#E0A834', 2.2);
-  fillStrokeRoundRect(ctx, -20, 20, 40, 9, 4, '#E0A834', 2.4);
-  // Glass shade
-  ctx.fillStyle = isDiff ? '#FF6A2B' : '#1E9E6E';
-  ctx.beginPath();
-  ctx.moveTo(-30, -8);
-  ctx.quadraticCurveTo(-28, -32, 0, -32);
-  ctx.quadraticCurveTo(28, -32, 30, -8);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.6);
+  ctx.strokeStyle = '#FF8C24';
+  ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.restore();
-
-  // ODDITY 2: Desk Globe vs Giant Magenta Yarn Ball with Knitting Needles (x: 424, y: 294)
-  ctx.save();
-  ctx.translate(424, 294);
-  if (!isDiff) {
-    // Classic brass & teal world globe
-    fillStrokeRoundRect(ctx, -20, 30, 40, 8, 3, '#D49A2A', 2.2);
-    fillStrokeRect(ctx, -4, 18, 8, 14, '#D49A2A', 2);
-    // Meridian arc
-    setInk(ctx, 3.2);
+  // Cat head & ears
+  inkCircle(ctx, 108, 474, 24, '#FF8C24', 3.5);
+  ctx.beginPath();
+  ctx.moveTo(88, 462); ctx.lineTo(84, 440); ctx.lineTo(102, 454); ctx.closePath();
+  fillStroke(ctx, '#FF8C24', 3);
+  ctx.beginPath();
+  ctx.moveTo(128, 462); ctx.lineTo(132, 440); ctx.lineTo(114, 454); ctx.closePath();
+  fillStroke(ctx, '#FF8C24', 3);
+  if (!isMod) {
+    // Sleepy closed happy arcs
+    setupInk(ctx, 2.8);
     ctx.beginPath();
-    ctx.arc(0, -4, 32, -Math.PI * 0.42, Math.PI * 0.62);
+    ctx.arc(99, 474, 5, 0, Math.PI);
     ctx.stroke();
-    // Globe sphere
-    fillStrokeCircle(ctx, 0, -4, 26, '#3AA7B5', 2.6);
-    // Continents
-    ctx.fillStyle = '#E8C574';
     ctx.beginPath();
-    ctx.ellipse(-8, -10, 10, 8, -0.3, 0, Math.PI * 2);
-    ctx.ellipse(10, 4, 9, 10, 0.2, 0, Math.PI * 2);
-    ctx.fill();
-    setInk(ctx, 1.8);
+    ctx.arc(117, 474, 5, 0, Math.PI);
     ctx.stroke();
+    inkCircle(ctx, 108, 480, 3.5, '#FF5C8A', 1.5);
   } else {
-    // Giant Magenta Knitted Yarn Ball with two golden knitting needles!
-    // Knitting needles poking diagonally through
-    setInk(ctx, 3.6);
-    ctx.beginPath();
-    ctx.moveTo(-36, -34);
-    ctx.lineTo(34, 24);
-    ctx.moveTo(36, -34);
-    ctx.lineTo(-34, 24);
-    ctx.stroke();
-    fillStrokeCircle(ctx, -37, -35, 6, '#FFD13B', 2.2);
-    fillStrokeCircle(ctx, 37, -35, 6, '#FFD13B', 2.2);
-    // Plump yarn sphere
-    fillStrokeCircle(ctx, 0, 2, 30, '#E0488A', 2.8);
-    // Yarn wrap arcs
-    setInk(ctx, 2.2);
-    ctx.beginPath();
-    ctx.arc(-6, 0, 22, -0.8, 1.4);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(8, 6, 20, 2.0, 4.4);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-24, -10);
-    ctx.quadraticCurveTo(0, -2, 26, -8);
-    ctx.moveTo(-24, 12);
-    ctx.quadraticCurveTo(0, 22, 24, 8);
-    ctx.stroke();
-    // Loose yarn tail trailing on desk
-    ctx.strokeStyle = '#E0488A';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(22, 24);
-    ctx.bezierCurveTo(38, 36, 18, 42, 40, 38);
-    ctx.stroke();
+    // Tall puffy white Chef Toque hat!
+    inkCircle(ctx, 94, 434, 15, '#FFFDF5', 3);
+    inkCircle(ctx, 108, 426, 17, '#FFFDF5', 3);
+    inkCircle(ctx, 122, 434, 15, '#FFFDF5', 3);
+    inkRoundRect(ctx, 88, 442, 40, 16, 4, '#FFFDF5', 3);
+    inkRect(ctx, 88, 452, 40, 5, '#E63946', 2);
+    // Wide alert eyes
+    inkCircle(ctx, 99, 473, 6, '#FFFDF5', 2);
+    inkCircle(ctx, 117, 473, 6, '#FFFDF5', 2);
+    inkCircle(ctx, 100, 473, 3, INK, 0);
+    inkCircle(ctx, 118, 473, 3, INK, 0);
+    // Wooden spoon raised in paw!
+    ctx.save();
+    ctx.translate(148, 478);
+    ctx.rotate(0.35);
+    inkRoundRect(ctx, -4, -18, 8, 52, 3, '#C77A34', 2.5);
+    inkEllipse(ctx, 0, -24, 11, 15, '#E0974F', 3);
+    ctx.restore();
   }
-  ctx.restore();
 
-  // 10. Side Table (far right) + ODDITY 4: Stack of Books vs Triple Cheeseburger (x: 562, y: 342)
-  fillStrokeRoundRect(ctx, 514, 370, 96, 14, 4, '#A66235', 2.5);
-  fillStrokeRect(ctx, 526, 384, 10, 48, '#7D4424', 2.2);
-  fillStrokeRect(ctx, 588, 384, 10, 48, '#7D4424', 2.2);
-
-  ctx.save();
-  ctx.translate(562, 344);
-  if (!isDiff) {
-    // Neat stack of emerald & navy encyclopedias
-    fillStrokeRoundRect(ctx, -34, 10, 68, 16, 3, '#1F7A73', 2.4);
-    fillStrokeRect(ctx, -28, 14, 56, 8, '#FAF2E1', 1.6);
-    fillStrokeRoundRect(ctx, -30, -8, 60, 18, 3, '#335B9E', 2.4);
-    fillStrokeRect(ctx, -22, -2, 44, 6, '#EAB026', 1.6);
-    fillStrokeRoundRect(ctx, -26, -24, 52, 16, 3, '#258A5E', 2.4);
+  // ODDITY 8 (k8): Side Table & Fruit Bowl (x:494, y:516)
+  // Original: Purple grapes & oranges | Mod: Giant golden pineapple wearing a bright red royal crown!
+  shadowEllipse(ctx, 494, 594, 58, 12, 0.25);
+  inkRect(ctx, 458, 540, 12, 54, '#247BA0', 3);
+  inkRect(ctx, 520, 540, 12, 54, '#247BA0', 3);
+  inkRoundRect(ctx, 440, 528, 108, 16, 7, '#2FA4C9', 3.5);
+  // Bowl
+  ctx.beginPath();
+  ctx.arc(494, 504, 38, 0, Math.PI);
+  ctx.closePath();
+  fillStroke(ctx, '#FFFDF5', 3.5);
+  inkRect(ctx, 462, 514, 64, 7, '#E63946', 2);
+  if (!isMod) {
+    // Oranges & bunch of purple grapes
+    inkCircle(ctx, 476, 496, 15, '#FF8811', 3);
+    inkCircle(ctx, 512, 496, 15, '#FF9F1C', 3);
+    for (const [gx, gy] of [[488, 488], [500, 488], [494, 478], [494, 498]]) {
+      inkCircle(ctx, gx, gy, 9, '#8E3BD9', 2.5);
+    }
   } else {
-    // Comical giant triple-decker cheeseburger right on the library table!
-    // Bottom bun
-    fillStrokeRoundRect(ctx, -32, 12, 64, 14, 6, '#E8A24A', 2.4);
-    // Juicy patty + melted cheddar triangles
-    fillStrokeRoundRect(ctx, -35, 2, 70, 12, 5, '#6E3622', 2.4);
-    ctx.fillStyle = '#FFD13B';
+    // Giant golden pineapple wearing a bright red royal crown!
+    // Spiky green pineapple leaves
     ctx.beginPath();
-    ctx.moveTo(-30, 2);
-    ctx.lineTo(30, 2);
-    ctx.lineTo(14, 14);
-    ctx.lineTo(0, 4);
-    ctx.lineTo(-16, 14);
+    ctx.moveTo(494, 466); ctx.lineTo(474, 444); ctx.lineTo(488, 458);
+    ctx.lineTo(494, 434); ctx.lineTo(500, 458); ctx.lineTo(514, 444);
     ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2);
-    ctx.stroke();
-    // Tomato & wavy lettuce
-    fillStrokeRoundRect(ctx, -32, -6, 64, 8, 3, '#D93829', 2);
-    fillStrokeRoundRect(ctx, -36, -12, 72, 7, 4, '#56B856', 2);
-    // Domed sesame top bun
-    ctx.fillStyle = '#E8A24A';
+    fillStroke(ctx, '#28B85B', 3);
+    // Pineapple body
+    inkEllipse(ctx, 494, 488, 25, 30, '#FFD21F', 3.5);
+    // Crisscross lines
+    setupInk(ctx, 2);
     ctx.beginPath();
-    ctx.arc(0, -12, 32, Math.PI, 0);
+    ctx.moveTo(476, 476); ctx.lineTo(512, 502);
+    ctx.moveTo(476, 502); ctx.lineTo(512, 476);
+    ctx.stroke();
+    // Bright crimson royal crown perched atop leaves!
+    ctx.beginPath();
+    ctx.moveTo(472, 456);
+    ctx.lineTo(468, 432);
+    ctx.lineTo(482, 444);
+    ctx.lineTo(494, 426);
+    ctx.lineTo(506, 444);
+    ctx.lineTo(520, 432);
+    ctx.lineTo(516, 456);
     ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.5);
-    ctx.stroke();
-    // Sesame seeds
-    ctx.fillStyle = '#FFF7DF';
-    [[-14, -26], [0, -32], [14, -25], [-5, -20], [10, -18]].forEach(([sx, sy]) => {
-      fillStrokeEllipse(ctx, sx, sy, 3.2, 1.8, '#FFF7DF', 0, 0.3);
-    });
-    // Olive toothpick on top
-    setInk(ctx, 2);
-    ctx.beginPath();
-    ctx.moveTo(0, -44);
-    ctx.lineTo(0, -56);
-    ctx.stroke();
-    fillStrokeCircle(ctx, 0, -52, 5, '#6AB04C', 2);
+    fillStroke(ctx, '#E63946', 3);
+    inkCircle(ctx, 494, 446, 5, '#00E5FF', 2);
   }
-  ctx.restore();
-
-  // 11. Flickering brass candelabra on bookcase top (decoy prop)
-  ctx.save();
-  ctx.translate(534, 24);
-  const flicker = Math.sin(t * 9) * 1.4;
-  fillStrokeCircle(ctx, -18, -14 + flicker * 0.4, 5, '#FFD452', 1.5);
-  fillStrokeCircle(ctx, 0, -18 - flicker * 0.4, 5.5, '#FFD452', 1.5);
-  fillStrokeCircle(ctx, 18, -14 + flicker * 0.3, 5, '#FFD452', 1.5);
-  fillStrokeRect(ctx, -21, -8, 6, 12, '#FFFDF7', 1.8);
-  fillStrokeRect(ctx, -3, -12, 6, 16, '#FFFDF7', 1.8);
-  fillStrokeRect(ctx, 15, -8, 6, 12, '#FFFDF7', 1.8);
-  ctx.restore();
-
-  applyRisoFinish(ctx);
 }
 
 // ============================================================================
-// WORLD 3: SUNSET PIER BOARDWALK
+// WORLD 2: MIDNIGHT LIBRARY
+// Deep royal violet + midnight indigo + glowing brass gold + emerald accents
 // ============================================================================
-function drawBoardwalkScene(ctx, isDiff, t) {
-  // 1. Vibrant sunset sky bands (editorial risograph flat bands — crisp, warm, alive!)
-  ctx.fillStyle = '#FF8A5B';
-  ctx.fillRect(0, 0, SCENE_W, 86);
-  ctx.fillStyle = '#FFB26B';
-  ctx.fillRect(0, 86, SCENE_W, 68);
-  ctx.fillStyle = '#FFE08A';
-  ctx.fillRect(0, 154, SCENE_W, 56);
 
-  // Giant warm sun disc setting over horizon
-  fillStrokeCircle(ctx, 356, 186, 56, '#FFF1A8', 2.4);
+function drawLibraryScene(ctx, variant, t) {
+  const isMod = variant === 1;
 
-  // Soft editorial clouds (clean closed silhouette)
-  const drift = Math.sin(t * 0.5) * 8;
-  const drawCloud = (cx, cy, s) => {
-    ctx.save();
-    ctx.translate(cx + drift, cy);
-    ctx.scale(s, s);
-    ctx.fillStyle = '#FFF5E1';
-    ctx.beginPath();
-    ctx.moveTo(-28, 12);
-    ctx.arc(-18, 0, 14, Math.PI * 0.5, Math.PI * 1.65);
-    ctx.arc(2, -9, 19, Math.PI * 1.15, Math.PI * 1.9);
-    ctx.arc(22, 0, 13, Math.PI * 1.35, Math.PI * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.2);
-    ctx.stroke();
-    ctx.restore();
-  };
-  drawCloud(152, 54, 0.9);
-  drawCloud(488, 68, 1.05);
-
-  // Distant flying gulls (decoy props)
-  setInk(ctx, 2.2);
-  [[370, 62], [412, 46], [438, 80]].forEach(([gx, gy], i) => {
-    const flap = Math.sin(t * 4 + i * 1.4) * 3;
-    ctx.beginPath();
-    ctx.moveTo(gx - 12, gy + flap);
-    ctx.quadraticCurveTo(gx - 6, gy - 8, gx, gy);
-    ctx.quadraticCurveTo(gx + 6, gy - 8, gx + 12, gy + flap);
-    ctx.stroke();
-  });
-
-  // 2. Turquoise Ocean with Scalloped Waves
-  fillStrokeRect(ctx, 0, 206, SCENE_W, 108, '#1FA3A0', 2.4);
-  ctx.fillStyle = '#188587';
-  ctx.fillRect(0, 248, SCENE_W, 66);
-  // Wave crests
-  ctx.strokeStyle = '#A8F0E8';
-  ctx.lineWidth = 2.4;
-  for (let row = 0; row < 3; row++) {
-    const wy = 224 + row * 28;
-    const shift = Math.sin(t * 1.6 + row) * 6;
-    for (let wx = 18; wx < SCENE_W; wx += 88) {
-      ctx.beginPath();
-      ctx.arc(wx + shift, wy, 14, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
-    }
+  // 1. Saturated royal violet walls with subtle damask vertical stripes
+  ctx.fillStyle = '#3B1E6E';
+  ctx.fillRect(0, 0, 600, 460);
+  ctx.fillStyle = '#4B288A';
+  for (let x = 0; x < 600; x += 36) {
+    ctx.fillRect(x, 0, 18, 460);
   }
 
-  // 3. ODDITY 4: Coastal Lighthouse (top-left, x: 84, y: 158) — Lantern Dome vs Giant Pineapple!
+  // 2. Gothic Starry Midnight Window (center-left)
   ctx.save();
-  ctx.translate(84, 198);
-  // Rocky headland
-  ctx.fillStyle = '#5D534B';
   ctx.beginPath();
-  ctx.moveTo(-64, 18);
-  ctx.quadraticCurveTo(0, -14, 64, 18);
+  ctx.moveTo(148, 286);
+  ctx.lineTo(148, 108);
+  ctx.quadraticCurveTo(148, 26, 224, 18);
+  ctx.quadraticCurveTo(300, 26, 300, 108);
+  ctx.lineTo(300, 286);
   ctx.closePath();
+  ctx.save();
+  ctx.clip();
+  const nightGrad = ctx.createLinearGradient(0, 18, 0, 286);
+  nightGrad.addColorStop(0, '#0C1445');
+  nightGrad.addColorStop(1, '#26388C');
+  ctx.fillStyle = nightGrad;
+  ctx.fillRect(145, 16, 160, 272);
+  // Glowing crescent moon
+  inkCircle(ctx, 202, 78, 22, '#FFE45E', 2.5);
+  ctx.fillStyle = '#131D59';
+  ctx.beginPath();
+  ctx.arc(212, 72, 18, 0, Math.PI * 2);
   ctx.fill();
-  setInk(ctx, 2.4);
+  // Twinkling gold stars
+  const stars = [[258, 62, 6], [176, 128, 5], [270, 140, 7], [228, 114, 4.5], [188, 178, 5.5]];
+  stars.forEach(([sx, sy, sr], idx) => {
+    const pulse = 0.8 + 0.25 * Math.sin(t * 3 + idx * 1.3);
+    drawStarShape(ctx, sx, sy, sr * pulse, sr * 0.45 * pulse, 4, '#FFD43B', 1.5);
+  });
+  ctx.restore();
+  setupInk(ctx, 4);
   ctx.stroke();
-  // Tapered red & cream striped lighthouse tower
-  ctx.fillStyle = '#FAF2E1';
+  // Gothic mullions
   ctx.beginPath();
-  ctx.moveTo(-24, 10);
-  ctx.lineTo(-16, -78);
-  ctx.lineTo(16, -78);
-  ctx.lineTo(24, 10);
-  ctx.closePath();
-  ctx.fill();
-  // Red bands
-  ctx.fillStyle = '#D93829';
-  ctx.fillRect(-20, -24, 40, 18);
-  ctx.fillRect(-17, -62, 34, 18);
-  setInk(ctx, 2.6);
-  ctx.beginPath();
-  ctx.moveTo(-24, 10);
-  ctx.lineTo(-16, -78);
-  ctx.lineTo(16, -78);
-  ctx.lineTo(24, 10);
-  ctx.closePath();
+  ctx.moveTo(224, 22); ctx.lineTo(224, 286);
+  ctx.moveTo(148, 128); ctx.lineTo(300, 128);
+  ctx.moveTo(148, 208); ctx.lineTo(300, 208);
+  setupInk(ctx, 3.5);
   ctx.stroke();
-  // Gallery balcony
-  fillStrokeRoundRect(ctx, -24, -86, 48, 9, 3, '#2D3036', 2.2);
-
-  if (!isDiff) {
-    // Classic lantern room & crimson cupola dome
-    fillStrokeRect(ctx, -14, -108, 28, 22, '#FFF3A8', 2.4);
-    ctx.fillStyle = '#D93829';
-    ctx.beginPath();
-    ctx.arc(0, -108, 16, Math.PI, 0);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.4);
-    ctx.stroke();
-    setInk(ctx, 2.4);
-    ctx.beginPath();
-    ctx.moveTo(0, -124);
-    ctx.lineTo(0, -134);
-    ctx.stroke();
-  } else {
-    // Giant Golden Pineapple sitting right on top of the lighthouse!
-    // Spiky green crown leaves
-    ctx.fillStyle = '#33A357';
-    ctx.beginPath();
-    ctx.moveTo(0, -124);
-    ctx.lineTo(-20, -156);
-    ctx.lineTo(-8, -136);
-    ctx.lineTo(0, -166);
-    ctx.lineTo(8, -136);
-    ctx.lineTo(20, -156);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.4);
-    ctx.stroke();
-    // Plump pineapple fruit body
-    fillStrokeEllipse(ctx, 0, -110, 22, 26, '#F7B529', 2.8);
-    // Criss-cross diamond texture
-    setInk(ctx, 1.8);
-    for (let d = -12; d <= 12; d += 12) {
-      ctx.beginPath();
-      ctx.moveTo(d - 12, -124);
-      ctx.lineTo(d + 12, -94);
-      ctx.moveTo(d + 12, -124);
-      ctx.lineTo(d - 12, -94);
-      ctx.stroke();
-    }
-  }
   ctx.restore();
 
-  // 4. ODDITY 5: Carnival Ferris Wheel (center-left, x: 254, y: 136)
-  ctx.save();
-  ctx.translate(254, 134);
-  const wheelRot = t * 0.18;
-  // A-frame support legs
-  setInk(ctx, 4.5);
-  ctx.strokeStyle = '#35312E';
+  // Velvet plum window drapes with gold tiebacks
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    if (side === -1) {
+      ctx.moveTo(136, 16); ctx.lineTo(176, 16);
+      ctx.quadraticCurveTo(164, 150, 146, 288); ctx.lineTo(132, 288);
+    } else {
+      ctx.moveTo(312, 16); ctx.lineTo(272, 16);
+      ctx.quadraticCurveTo(284, 150, 302, 288); ctx.lineTo(316, 288);
+    }
+    ctx.closePath();
+    fillStroke(ctx, '#9D1F5A', 3);
+  }
+
+  // 3. Towering Mahogany Bookshelves (left & right walls)
+  const bookColors = ['#E63946', '#FFB703', '#2EC4B6', '#FF6B35', '#7B2CBF', '#38B000', '#3A86FF'];
+  function drawBookcase(bx, by, bw, bh, rows) {
+    inkRoundRect(ctx, bx, by, bw, bh, 6, '#592614', 3.5);
+    const rowH = (bh - 16) / rows;
+    for (let r = 0; r < rows; r++) {
+      const sy = by + 10 + r * rowH;
+      inkRect(ctx, bx + 8, sy, bw - 16, rowH - 8, '#36160B', 2);
+      // Colorful books
+      let curX = bx + 11;
+      let bIdx = r * 5 + Math.floor(bx / 30);
+      while (curX < bx + bw - 22) {
+        const w = 10 + ((bIdx * 7) % 8);
+        const h = rowH - 14 - ((bIdx * 5) % 10);
+        inkRect(ctx, curX, sy + rowH - 8 - h, w, h, bookColors[bIdx % bookColors.length], 2);
+        curX += w + 1;
+        bIdx++;
+      }
+    }
+  }
+  drawBookcase(14, 34, 118, 396, 5);
+  drawBookcase(468, 224, 118, 206, 3);
+
+  // Rolling brass-and-oak library ladder on left bookshelf
+  setupInk(ctx, 4.5);
   ctx.beginPath();
-  ctx.moveTo(-36, 78);
-  ctx.lineTo(0, 0);
-  ctx.lineTo(36, 78);
+  ctx.moveTo(46, 54); ctx.lineTo(22, 434);
+  ctx.moveTo(96, 54); ctx.lineTo(72, 434);
+  ctx.strokeStyle = '#E09F3E';
   ctx.stroke();
-  // Outer rim & spokes
-  setInk(ctx, 3);
-  ctx.beginPath();
-  ctx.arc(0, 0, 62, 0, Math.PI * 2);
-  ctx.stroke();
+  setupInk(ctx, 2.5);
   for (let i = 0; i < 8; i++) {
-    const a = wheelRot + (i * Math.PI) / 4;
-    setInk(ctx, 2);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(a) * 62, Math.sin(a) * 62);
-    ctx.stroke();
-    const gx = Math.cos(a) * 62;
-    const gy = Math.sin(a) * 62;
-    const cabCol = isDiff
-      ? (i % 2 === 0 ? '#D93829' : '#61E294')
-      : (i % 2 === 0 ? '#1F7A73' : '#F2B830');
-    fillStrokeRoundRect(ctx, gx - 8, gy - 6, 16, 13, 4, cabCol, 2);
+    const ry = 88 + i * 44;
+    const rx = 44 - i * 2.8;
+    inkRect(ctx, rx, ry, 50, 7, '#F4C152', 2);
   }
-  if (!isDiff) {
-    fillStrokeCircle(ctx, 0, 0, 11, '#FFFDF7', 2.4);
-    fillStrokeCircle(ctx, 0, 0, 4, '#1F7A73', 0);
-  } else {
-    // Big bright vermilion heart at the Ferris wheel hub!
-    ctx.fillStyle = '#D93829';
-    ctx.beginPath();
-    ctx.moveTo(0, 16);
-    ctx.bezierCurveTo(-22, 4, -22, -16, -9, -16);
-    ctx.bezierCurveTo(-2, -16, 0, -10, 0, -8);
-    ctx.bezierCurveTo(0, -10, 2, -16, 9, -16);
-    ctx.bezierCurveTo(22, -16, 22, 4, 0, 16);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.4);
-    ctx.stroke();
-  }
-  ctx.restore();
 
-  // 5. ODDITY 6: Harbor Sailboat (right ocean, x: 422, y: 228) — Cream Sail vs Yellow-Navy Striped Sail!
-  ctx.save();
-  ctx.translate(422, 232 + Math.sin(t * 2.2) * 3);
-  // Mast
-  setInk(ctx, 3);
+  // 4. Warm polished walnut floorboards + ornate crimson-gold Persian rug
+  ctx.fillStyle = '#6E371B';
+  ctx.fillRect(0, 432, 600, 188);
+  setupInk(ctx, 2);
+  for (let y = 432; y < 620; y += 26) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(600, y); ctx.stroke();
+  }
+  // Ornate Persian Rug
+  shadowEllipse(ctx, 315, 558, 220, 44, 0.25);
+  inkRoundRect(ctx, 112, 488, 410, 116, 12, '#B81D3A', 3.5);
+  inkRoundRect(ctx, 128, 500, 378, 92, 8, '#FFD166', 2.5);
+  inkRoundRect(ctx, 142, 510, 350, 72, 6, '#7E1730', 2.5);
+  // Central medallion on rug
+  inkEllipse(ctx, 317, 546, 70, 22, '#22A699', 2.5);
+
+  // 5. Grand Mahogany Library Reading Desk (center)
+  inkRoundRect(ctx, 152, 348, 304, 108, 8, '#7A3519', 3.5);
+  inkRoundRect(ctx, 166, 368, 78, 72, 5, '#5E2712', 2.5);
+  inkRoundRect(ctx, 364, 368, 78, 72, 5, '#5E2712', 2.5);
+  inkCircle(ctx, 205, 404, 5, '#FFD21F', 2);
+  inkCircle(ctx, 403, 404, 5, '#FFD21F', 2);
+  // Green leather desk top
+  inkRoundRect(ctx, 140, 332, 328, 22, 6, '#964320', 3.5);
+  inkRect(ctx, 168, 335, 272, 10, '#1B8A5A', 2);
+
+  // Brass hourglass + teacup + scrolls on desk
+  inkRoundRect(ctx, 252, 308, 20, 26, 4, '#FFD21F', 2.5);
+  inkCircle(ctx, 262, 321, 5, '#5CE1E6', 1.5);
+
+  // ================= 8 BIG COMICAL ODDITIES (LIBRARY) =================
+
+  // ODDITY 1 (l1): Barn Owl perched atop ladder (x:94, y:102)
+  // Original: Scholarly round glasses | Mod: Giant neon-orange DJ headphones & vinyl record!
+  inkEllipse(ctx, 94, 122, 28, 32, '#D99B52', 3.5);
+  inkEllipse(ctx, 94, 128, 18, 22, '#FFF3D6', 2);
+  inkCircle(ctx, 94, 92, 24, '#E8B268', 3.5);
+  // Owl eyes
+  inkCircle(ctx, 84, 90, 9, '#FFFDF5', 2.5);
+  inkCircle(ctx, 104, 90, 9, '#FFFDF5', 2.5);
+  inkCircle(ctx, 84, 90, 4, INK, 0);
+  inkCircle(ctx, 104, 90, 4, INK, 0);
+  // Beak
   ctx.beginPath();
-  ctx.moveTo(0, 8);
-  ctx.lineTo(0, -56);
-  ctx.stroke();
-  // Main sail
+  ctx.moveTo(90, 98); ctx.lineTo(98, 98); ctx.lineTo(94, 106); ctx.closePath();
+  fillStroke(ctx, '#FF9F1C', 2);
+  if (!isMod) {
+    // Classic brass spectacles
+    ctx.strokeStyle = '#FFD21F';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(84, 90, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(104, 90, 11, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    // Giant neon-orange headphones + spinning vinyl record!
+    ctx.beginPath();
+    ctx.arc(94, 88, 28, Math.PI * 1.05, Math.PI * 1.95);
+    setupInk(ctx, 7);
+    ctx.stroke();
+    ctx.strokeStyle = '#FF5500';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    inkRoundRect(ctx, 60, 78, 13, 28, 6, '#FF5500', 3);
+    inkRoundRect(ctx, 115, 78, 13, 28, 6, '#FF5500', 3);
+    // Vinyl record held in right wing
+    inkCircle(ctx, 130, 126, 20, '#1B1C28', 3);
+    inkCircle(ctx, 130, 126, 8, '#FF2E93', 2);
+    inkCircle(ctx, 130, 126, 2.5, '#FFFDF5', 0);
+  }
+
+  // ODDITY 2 (l2): Framed Wizard Portrait on upper wall (x:388, y:108)
+  // Original: Bearded wizard portrait | Mod: Smiling tuxedo penguin holding a steaming coffee mug!
+  inkRoundRect(ctx, 336, 48, 104, 124, 8, '#E0A422', 4);
+  inkRoundRect(ctx, 348, 60, 80, 100, 4, '#241B4D', 2.5);
+  if (!isMod) {
+    // Classic wizard portrait
+    inkCircle(ctx, 388, 114, 20, '#F5CBA7', 2.5);
+    // Pointy blue wizard hat
+    ctx.beginPath();
+    ctx.moveTo(360, 104); ctx.lineTo(388, 62); ctx.lineTo(416, 104); ctx.closePath();
+    fillStroke(ctx, '#2979FF', 3);
+    // Long white beard
+    ctx.beginPath();
+    ctx.moveTo(370, 120); ctx.lineTo(388, 156); ctx.lineTo(406, 120); ctx.closePath();
+    fillStroke(ctx, '#FFFDF5', 2.5);
+    inkCircle(ctx, 381, 110, 2.8, INK, 0);
+    inkCircle(ctx, 395, 110, 2.8, INK, 0);
+  } else {
+    // Cheerful tuxedo penguin holding a red coffee mug!
+    inkEllipse(ctx, 388, 126, 26, 30, '#1B2030', 3);
+    inkEllipse(ctx, 388, 132, 16, 22, '#FFFDF5', 2);
+    inkCircle(ctx, 388, 96, 20, '#1B2030', 3);
+    inkCircle(ctx, 380, 94, 5, '#FFFDF5', 1.5);
+    inkCircle(ctx, 396, 94, 5, '#FFFDF5', 1.5);
+    inkCircle(ctx, 381, 94, 2.5, INK, 0);
+    inkCircle(ctx, 397, 94, 2.5, INK, 0);
+    // Orange beak
+    ctx.beginPath();
+    ctx.moveTo(382, 101); ctx.lineTo(394, 101); ctx.lineTo(388, 110); ctx.closePath();
+    fillStroke(ctx, '#FF8C00', 2);
+    // Red bowtie
+    inkRect(ctx, 380, 114, 16, 7, '#E63946', 2);
+    // Yellow coffee mug
+    inkRoundRect(ctx, 404, 122, 18, 22, 4, '#FFD21F', 2.5);
+  }
+
+  // ODDITY 3 (l3): Marble Philosopher Bust on alcove shelf (x:526, y:134)
+  // Original: Classical laurel wreath | Mod: Bright yellow-red propeller beanie cap & pink bubblegum bubble!
+  inkRoundRect(ctx, 476, 186, 104, 16, 5, '#7A3519', 3);
+  // Pedestal base
+  inkRoundRect(ctx, 502, 164, 50, 22, 4, '#DCE2EC', 3);
+  // Bust shoulders & head
+  inkEllipse(ctx, 527, 158, 30, 18, '#F2F5FA', 3);
+  inkCircle(ctx, 527, 122, 24, '#F2F5FA', 3.5);
+  inkCircle(ctx, 519, 120, 3, INK, 0);
+  inkCircle(ctx, 535, 120, 3, INK, 0);
+  if (!isMod) {
+    // Green laurel leaves crown
+    for (let i = -2; i <= 2; i++) {
+      inkEllipse(ctx, 527 + i * 9, 100 + Math.abs(i) * 3, 7, 4, '#2EC463', 2, i * 0.35);
+    }
+  } else {
+    // Colorful propeller beanie cap!
+    ctx.beginPath();
+    ctx.arc(527, 112, 25, Math.PI, 0);
+    ctx.closePath();
+    fillStroke(ctx, '#FFD21F', 3);
+    ctx.beginPath();
+    ctx.arc(527, 112, 25, Math.PI * 1.35, Math.PI * 1.65);
+    ctx.lineTo(527, 112);
+    ctx.closePath();
+    fillStroke(ctx, '#2979FF', 2.5);
+    // Spinning propeller blades
+    inkRect(ctx, 524, 78, 6, 12, '#E63946', 2);
+    inkEllipse(ctx, 527, 78, 26, 5, '#E63946', 2.5);
+    // Giant pink bubblegum bubble!
+    inkCircle(ctx, 540, 134, 15, '#FF66B2', 3);
+    inkCircle(ctx, 545, 128, 4, '#FFD6EB', 0);
+  }
+
+  // ODDITY 4 (l4): Inkwell & Quill on desk left (x:188, y:294)
+  // Original: White feather quill | Mod: Bright pink flamingo ornament sticking out of inkpot!
+  inkRoundRect(ctx, 170, 308, 34, 28, 8, '#1B2238', 3);
+  inkRect(ctx, 176, 302, 22, 8, '#FFD21F', 2.5);
+  if (!isMod) {
+    // White feather quill
+    ctx.save();
+    ctx.translate(188, 302);
+    ctx.rotate(0.32);
+    inkEllipse(ctx, 0, -28, 11, 30, '#FFFDF5', 3);
+    setupInk(ctx, 2);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -54); ctx.stroke();
+    ctx.restore();
+  } else {
+    // Bright hot-pink flamingo ornament perched in inkpot!
+    setupInk(ctx, 4);
+    ctx.beginPath(); ctx.moveTo(188, 302); ctx.lineTo(188, 276); ctx.stroke();
+    inkEllipse(ctx, 184, 272, 22, 13, '#FF4DA6', 3);
+    // Curved flamingo neck & head
+    ctx.beginPath();
+    ctx.moveTo(202, 268);
+    ctx.bezierCurveTo(216, 250, 198, 232, 214, 234);
+    setupInk(ctx, 8);
+    ctx.stroke();
+    ctx.strokeStyle = '#FF4DA6';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    inkCircle(ctx, 214, 236, 8, '#FF4DA6', 2.5);
+    // Black-tipped beak
+    ctx.beginPath();
+    ctx.moveTo(220, 235); ctx.lineTo(232, 241); ctx.lineTo(219, 243); ctx.closePath();
+    fillStroke(ctx, '#161822', 2);
+  }
+
+  // ODDITY 5 (l5): Classic Banker's Lamp on desk center (x:316, y:286)
+  // Original: Emerald green glass shade | Mod: Spotted red-and-white giant toadstool mushroom cap!
+  // Warm glow cone on desk
   ctx.save();
+  ctx.fillStyle = 'rgba(255, 224, 102, 0.22)';
   ctx.beginPath();
-  ctx.moveTo(2, -52);
-  ctx.lineTo(36, 4);
-  ctx.lineTo(2, 4);
+  ctx.moveTo(286, 294); ctx.lineTo(346, 294);
+  ctx.lineTo(372, 336); ctx.lineTo(260, 336);
   ctx.closePath();
-  ctx.fillStyle = isDiff ? '#FFD13B' : '#FFFDF7';
   ctx.fill();
-  if (isDiff) {
+  ctx.restore();
+  inkRoundRect(ctx, 296, 326, 40, 10, 4, '#FFD21F', 3);
+  inkRect(ctx, 312, 292, 8, 36, '#E0A422', 2.5);
+  if (!isMod) {
+    // Classic emerald banker's shade
+    ctx.beginPath();
+    ctx.moveTo(282, 296);
+    ctx.lineTo(294, 268);
+    ctx.lineTo(338, 268);
+    ctx.lineTo(350, 296);
+    ctx.closePath();
+    fillStroke(ctx, '#00C875', 3.5);
+  } else {
+    // Spotted crimson-and-white toadstool mushroom shade!
+    ctx.beginPath();
+    ctx.arc(316, 296, 42, Math.PI, 0);
+    ctx.closePath();
+    fillStroke(ctx, '#E63946', 3.5);
+    inkCircle(ctx, 296, 282, 7, '#FFFDF5', 2);
+    inkCircle(ctx, 318, 268, 8, '#FFFDF5', 2);
+    inkCircle(ctx, 338, 284, 6, '#FFFDF5', 2);
+  }
+
+  // ODDITY 6 (l6): Antique Brass Globe on right side of desk (x:420, y:286)
+  // Original: Painted map globe | Mod: Glistening silver-and-cyan Disco Ball with sparkle rays!
+  inkRoundRect(ctx, 400, 326, 40, 10, 4, '#D99B00', 3);
+  inkRect(ctx, 416, 314, 8, 14, '#D99B00', 2.5);
+  // Brass arc
+  ctx.beginPath();
+  ctx.arc(420, 284, 34, -Math.PI * 0.35, Math.PI * 0.72);
+  setupInk(ctx, 5);
+  ctx.stroke();
+  if (!isMod) {
+    // Vintage teal & green world globe
+    inkCircle(ctx, 420, 284, 28, '#2CC4D6', 3.5);
+    inkEllipse(ctx, 412, 276, 12, 9, '#57CC64', 2, 0.3);
+    inkEllipse(ctx, 430, 294, 10, 7, '#57CC64', 2, -0.2);
+  } else {
+    // Shiny faceted Disco Ball casting bright sparkles!
+    inkCircle(ctx, 420, 284, 28, '#D6E4F0', 3.5);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(420, 284, 26, 0, Math.PI * 2);
     ctx.clip();
-    ctx.fillStyle = '#233D7A';
-    ctx.fillRect(0, -38, 40, 10);
-    ctx.fillRect(0, -16, 40, 10);
-  }
-  ctx.restore();
-  setInk(ctx, 2.4);
-  ctx.beginPath();
-  ctx.moveTo(2, -52);
-  ctx.lineTo(36, 4);
-  ctx.lineTo(2, 4);
-  ctx.closePath();
-  ctx.stroke();
-  // Jib sail
-  ctx.fillStyle = isDiff ? '#D93829' : '#FCE4B8';
-  ctx.beginPath();
-  ctx.moveTo(-3, -44);
-  ctx.lineTo(-26, 4);
-  ctx.lineTo(-3, 4);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.2);
-  ctx.stroke();
-  // Boat hull
-  ctx.fillStyle = '#D93829';
-  ctx.beginPath();
-  ctx.moveTo(-34, 8);
-  ctx.lineTo(42, 8);
-  ctx.lineTo(28, 22);
-  ctx.lineTo(-22, 22);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.5);
-  ctx.stroke();
-  ctx.restore();
-
-  // 6. Timber Boardwalk Deck & Railing Posts
-  fillStrokeRect(ctx, 0, 310, SCENE_W, 210, '#D99B58', 2.6);
-  // Perspective wooden plank grooves
-  ctx.strokeStyle = 'rgba(29, 26, 23, 0.28)';
-  ctx.lineWidth = 1.8;
-  for (let y = 336; y < SCENE_H; y += 26) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(SCENE_W, y);
-    ctx.stroke();
-  }
-  for (let x = 36; x < SCENE_W; x += 96) {
-    ctx.beginPath();
-    ctx.moveTo(x, 310);
-    ctx.lineTo(x - 18, SCENE_H);
-    ctx.stroke();
-  }
-
-  // Pier wooden railing along edge
-  fillStrokeRect(ctx, 0, 276, SCENE_W, 12, '#A86734', 2.4);
-  [30, 152, 274, 396, 518, 616].forEach((px) => {
-    fillStrokeRect(ctx, px, 268, 16, 52, '#8F5428', 2.4);
-  });
-
-  // Festive Pennant Bunting across top
-  setInk(ctx, 2);
-  ctx.beginPath();
-  ctx.moveTo(0, 20);
-  ctx.quadraticCurveTo(320, 68, SCENE_W, 22);
-  ctx.stroke();
-  const penCols = ['#D93829', '#FFD13B', '#1F7A73', '#FFFDF7'];
-  for (let i = 0; i < 12; i++) {
-    const px = 26 + i * 54;
-    const py = 24 + Math.sin((i / 11) * Math.PI) * 22;
-    ctx.fillStyle = penCols[i % penCols.length];
-    ctx.beginPath();
-    ctx.moveTo(px - 12, py);
-    ctx.lineTo(px + 12, py + 2);
-    ctx.lineTo(px, py + 22);
-    ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 1.8);
-    ctx.stroke();
-  }
-
-  // 7. ODDITY 2: Lifebuoy Ring vs Giant Watermelon Ring (on railing, x: 288, y: 298)
-  ctx.save();
-  ctx.translate(288, 298);
-  shadowOval(ctx, 2, 34, 30, 7, 0.22);
-  if (!isDiff) {
-    // Classic red & white striped lifebuoy
-    fillStrokeCircle(ctx, 0, 0, 32, '#FFFDF7', 2.8);
-    ctx.fillStyle = '#D93829';
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2 - 0.3;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, 32, a, a + 0.6);
-      ctx.closePath();
-      ctx.fill();
+    const discoPalette = ['#FFFFFF', '#64DFDF', '#FF70A6', '#FFE66D', '#B8C5D6'];
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 6; c++) {
+        ctx.fillStyle = discoPalette[(r * 3 + c * 2) % discoPalette.length];
+        ctx.fillRect(392 + c * 10, 256 + r * 10, 9, 9);
+      }
     }
-    setInk(ctx, 2.8);
-    ctx.beginPath();
-    ctx.arc(0, 0, 32, 0, Math.PI * 2);
-    ctx.stroke();
-    fillStrokeCircle(ctx, 0, 0, 14, '#A86734', 2.5);
-  } else {
-    // Giant sliced green & crimson watermelon ring with black seeds!
-    fillStrokeCircle(ctx, 0, 0, 34, '#2C994C', 2.8);
-    fillStrokeCircle(ctx, 0, 0, 28, '#EBF7D4', 1.8);
-    fillStrokeCircle(ctx, 0, 0, 24, '#F04A56', 2);
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      fillStrokeEllipse(ctx, Math.cos(a) * 18, Math.sin(a) * 18, 3.2, 1.8, INK, 0, a);
-    }
-    fillStrokeCircle(ctx, 0, 0, 11, '#A86734', 2.4);
+    ctx.restore();
+    // Sparkle rays around disco ball
+    drawStarShape(ctx, 386, 258, 10, 4, 4, '#FFE66D', 1.8);
+    drawStarShape(ctx, 452, 260, 9, 3.5, 4, '#64DFDF', 1.8);
+    drawStarShape(ctx, 454, 304, 8, 3, 4, '#FF70A6', 1.8);
   }
-  ctx.restore();
 
-  // 8. ODDITY 1: Plump Seagull on Wooden Bollard (left, x: 102, y: 364) — Fish vs Pink Donut!
-  ctx.save();
-  ctx.translate(102, 386);
-  shadowOval(ctx, 0, 44, 36, 9, 0.22);
-  // Mooring bollard + coiled rope
-  fillStrokeRoundRect(ctx, -20, 6, 40, 42, 6, '#6E4A35', 2.6);
-  fillStrokeRoundRect(ctx, -26, 0, 52, 12, 5, '#593A28', 2.6);
-  // Seagull legs
-  setInk(ctx, 2.8);
-  ctx.strokeStyle = '#F28E2B';
-  ctx.beginPath();
-  ctx.moveTo(-6, -12);
-  ctx.lineTo(-8, 2);
-  ctx.moveTo(6, -12);
-  ctx.lineTo(8, 2);
-  ctx.stroke();
-  // Chubby white seagull body & slate wing
-  fillStrokeEllipse(ctx, -2, -26, 28, 20, '#FFFDF7', 2.6);
-  fillStrokeEllipse(ctx, -10, -24, 18, 11, '#8FA1B3', 2.2, -0.15);
-  // Head
-  fillStrokeCircle(ctx, 14, -46, 15, '#FFFDF7', 2.6);
-  fillStrokeCircle(ctx, 18, -48, 3, INK, 0);
-  // Orange beak
-  ctx.fillStyle = '#F28E2B';
-  ctx.beginPath();
-  ctx.moveTo(26, -48);
-  ctx.lineTo(44, -44);
-  ctx.lineTo(26, -38);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.2);
-  ctx.stroke();
-
-  // CATCH SWAP: Silver Fish vs Giant Pink Frosted Donut!
-  if (!isDiff) {
-    ctx.save();
-    ctx.translate(46, -38);
-    ctx.rotate(0.28);
-    fillStrokeEllipse(ctx, 0, 0, 20, 9, '#7FC6E8', 2.2);
-    ctx.fillStyle = '#7FC6E8';
+  // ODDITY 7 (l7): Stack of Ancient Tomes bottom-left (x:94, y:524)
+  // Original: Stack of leather spellbooks | Mod: Top book replaced by a giant triple-decker cheeseburger!
+  shadowEllipse(ctx, 94, 578, 56, 12, 0.25);
+  inkRoundRect(ctx, 42, 548, 104, 26, 5, '#1D70B8', 3.5);
+  inkRect(ctx, 50, 554, 88, 6, '#FFD21F', 1.5);
+  inkRoundRect(ctx, 48, 522, 94, 26, 5, '#8F2D56', 3.5);
+  if (!isMod) {
+    // Leather spellbook with gold star clasp
+    inkRoundRect(ctx, 52, 496, 86, 26, 5, '#2E933C', 3.5);
+    drawStarShape(ctx, 95, 509, 9, 4, 5, '#FFD21F', 2);
+  } else {
+    // Giant comical cheeseburger stacked on the books!
+    inkRoundRect(ctx, 54, 508, 82, 14, 6, '#E89B42', 3); // bottom bun
+    inkRoundRect(ctx, 50, 496, 90, 13, 6, '#6E3219', 3); // patty
+    // Melting yellow cheese triangles
     ctx.beginPath();
-    ctx.moveTo(16, 0);
-    ctx.lineTo(28, -9);
-    ctx.lineTo(28, 9);
+    ctx.moveTo(54, 496); ctx.lineTo(136, 496); ctx.lineTo(120, 508); ctx.lineTo(95, 498); ctx.lineTo(72, 508);
     ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2);
-    ctx.stroke();
-    fillStrokeCircle(ctx, -10, -2, 2.2, INK, 0);
-    ctx.restore();
-  } else {
-    ctx.save();
-    ctx.translate(48, -38);
-    fillStrokeCircle(ctx, 0, 0, 18, '#E6A357', 2.4);
-    fillStrokeCircle(ctx, 0, 0, 14, '#FF70A6', 2);
-    fillStrokeCircle(ctx, 0, 0, 6, '#D99B58', 2);
-    // Colorful sprinkles
-    const spr = [[-8, -7, '#FFF'], [8, -6, '#FFD13B'], [9, 6, '#28C7B7'], [-7, 7, '#FFD13B'], [0, -10, '#28C7B7']];
-    spr.forEach(([sx, sy, sc]) => {
-      ctx.strokeStyle = sc;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(sx - 2, sy - 1);
-      ctx.lineTo(sx + 2, sy + 1);
-      ctx.stroke();
-    });
-    ctx.restore();
+    fillStroke(ctx, '#FFD21F', 2.5);
+    // Lettuce + tomato
+    inkRoundRect(ctx, 52, 488, 86, 9, 4, '#38D958', 2.5);
+    inkRoundRect(ctx, 58, 482, 74, 8, 4, '#E63946', 2.5);
+    // Sesame dome top bun
+    ctx.beginPath();
+    ctx.arc(95, 484, 40, Math.PI, 0);
+    ctx.closePath();
+    fillStroke(ctx, '#F2A649', 3.5);
+    for (const [sx, sy] of [[78, 466], [96, 458], [114, 468], [88, 474], [106, 474]]) {
+      inkEllipse(ctx, sx, sy, 3.5, 2, '#FFFDF5', 0, 0.3);
+    }
   }
+
+  // ODDITY 8 (l8): Library Hound on Persian Rug bottom-right (x:470, y:536)
+  // Original: Sleeping hound with bone | Mod: Hound in blue striped pajamas reading a bright comic book!
+  shadowEllipse(ctx, 472, 576, 64, 14, 0.24);
+  if (!isMod) {
+    // Sleeping brown dog curled up with white bone
+    inkEllipse(ctx, 472, 548, 46, 26, '#C4773B', 3.5);
+    inkCircle(ctx, 434, 534, 22, '#D98C4E', 3.5);
+    inkEllipse(ctx, 424, 542, 10, 16, '#87491D', 3);
+    // Closed eyes
+    setupInk(ctx, 2.5);
+    ctx.beginPath(); ctx.arc(432, 530, 5, 0, Math.PI); ctx.stroke();
+    // Bone in front
+    inkRoundRect(ctx, 376, 558, 36, 12, 5, '#FFFDF5', 2.5);
+    inkCircle(ctx, 376, 558, 6, '#FFFDF5', 2.5);
+    inkCircle(ctx, 376, 570, 6, '#FFFDF5', 2.5);
+    inkCircle(ctx, 412, 558, 6, '#FFFDF5', 2.5);
+    inkCircle(ctx, 412, 570, 6, '#FFFDF5', 2.5);
+  } else {
+    // Hound sitting up in sky-blue striped pajamas reading a yellow-red comic book!
+    inkEllipse(ctx, 480, 546, 40, 28, '#38B6FF', 3.5);
+    // Pajama stripes
+    for (let sx = 456; sx <= 504; sx += 12) {
+      inkRect(ctx, sx, 524, 5, 44, '#FFFDF5', 0);
+    }
+    inkEllipse(ctx, 480, 546, 40, 28, null, 3.5);
+    // Nightcap & awake head
+    inkCircle(ctx, 456, 514, 22, '#D98C4E', 3.5);
+    // Blue striped nightcap with pom-pom
+    ctx.beginPath();
+    ctx.moveTo(438, 502); ctx.quadraticCurveTo(466, 468, 496, 488); ctx.lineTo(476, 504); ctx.closePath();
+    fillStroke(ctx, '#38B6FF', 3);
+    inkCircle(ctx, 498, 488, 7, '#FFFDF5', 2.5);
+    inkCircle(ctx, 448, 510, 4.5, '#FFFDF5', 2);
+    inkCircle(ctx, 447, 510, 2, INK, 0);
+    // Bright open comic book held in paws!
+    ctx.beginPath();
+    ctx.moveTo(400, 520); ctx.lineTo(426, 514); ctx.lineTo(434, 560); ctx.lineTo(406, 566); ctx.closePath();
+    fillStroke(ctx, '#FFD21F', 3);
+    ctx.beginPath();
+    ctx.moveTo(426, 514); ctx.lineTo(450, 522); ctx.lineTo(444, 566); ctx.lineTo(434, 560); ctx.closePath();
+    fillStroke(ctx, '#FF4D6D', 3);
+    drawStarShape(ctx, 415, 538, 8, 3.5, 5, '#E63946', 1.5);
+  }
+}
+
+// ============================================================================
+// WORLD 3: SUNSET BOARDWALK
+// Vivid tangerine-coral-magenta sky + turquoise sea + cedar planks
+// ============================================================================
+
+function drawBoardwalkScene(ctx, variant, t) {
+  const isMod = variant === 1;
+
+  // 1. Saturated Sunset Sky (tangerine -> hot coral -> magenta-violet top)
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 290);
+  skyGrad.addColorStop(0, '#FF4D8D');
+  skyGrad.addColorStop(0.45, '#FF7B3D');
+  skyGrad.addColorStop(1, '#FFD23F');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, 600, 290);
+
+  // Giant golden setting sun on horizon
+  inkCircle(ctx, 310, 274, 62, '#FFF275', 3);
+
+  // Distant Ferris Wheel silhouette (center-left background)
+  ctx.save();
+  ctx.strokeStyle = '#731D58';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(218, 198, 66, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + t * 0.2;
+    const gx = 218 + Math.cos(a) * 66;
+    const gy = 198 + Math.sin(a) * 66;
+    ctx.beginPath(); ctx.moveTo(218, 198); ctx.lineTo(gx, gy); ctx.stroke();
+    inkRoundRect(ctx, gx - 7, gy - 5, 14, 11, 3, i % 2 === 0 ? '#FFD21F' : '#2EC4B6', 2);
+  }
+  // A-frame support legs
+  ctx.strokeStyle = '#571442';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(218, 198); ctx.lineTo(186, 292);
+  ctx.moveTo(218, 198); ctx.lineTo(250, 292);
+  ctx.stroke();
   ctx.restore();
 
-  // 9. ODDITY 8: Brass Pier Telescope (left-center boardwalk, x: 212, y: 392) — Present vs Missing!
-  if (!isDiff) {
-    ctx.save();
-    ctx.translate(212, 396);
-    shadowOval(ctx, 0, 56, 24, 7, 0.22);
-    fillStrokeRoundRect(ctx, -18, 44, 36, 12, 4, '#4C5661', 2.4);
-    fillStrokeRect(ctx, -6, -12, 12, 58, '#6B7885', 2.4);
-    ctx.rotate(-0.18);
-    fillStrokeRoundRect(ctx, -28, -28, 56, 22, 8, '#EAB026', 2.6);
-    fillStrokeCircle(ctx, 26, -17, 10, '#78D6E8', 2.2);
-    ctx.restore();
-  }
+  // Distant striped lighthouse on right headland
+  inkRect(ctx, 514, 206, 22, 74, '#FFFDF5', 3);
+  inkRect(ctx, 514, 224, 22, 14, '#E63946', 2);
+  inkRect(ctx, 514, 252, 22, 14, '#E63946', 2);
+  inkRoundRect(ctx, 510, 192, 30, 16, 4, '#FFD21F', 2.5);
+  ctx.beginPath();
+  ctx.moveTo(508, 192); ctx.lineTo(525, 174); ctx.lineTo(542, 192); ctx.closePath();
+  fillStroke(ctx, '#E63946', 2.5);
 
-  // 10. Snack Counter & ODDITY 3: Ice Cream Cone vs Potted Cactus (right, x: 544, y: 318)
-  fillStrokeRoundRect(ctx, 484, 356, 132, 88, 8, '#FFF5E1', 2.6);
-  // Coral & cream awning stripes
+  // 2. Electric Turquoise Ocean Waves + golden sunset reflections
+  ctx.fillStyle = '#00B4D8';
+  ctx.fillRect(0, 276, 600, 130);
+  // Sun reflection bars on water
+  ctx.fillStyle = '#FFE45E';
   for (let i = 0; i < 6; i++) {
-    fillStrokeRect(ctx, 484 + i * 22, 356, 22, 20, i % 2 === 0 ? '#D93829' : '#FFF5E1', 2);
+    const rw = 88 - i * 11;
+    const shift = Math.sin(t * 2 + i) * 5;
+    ctx.fillRect(310 - rw / 2 + shift, 286 + i * 15, rw, 6);
   }
-  fillStrokeRoundRect(ctx, 476, 344, 148, 16, 4, '#B86E38', 2.5);
-  // Starfish decoy prop on boardwalk
-  ctx.save();
-  ctx.translate(318, 466);
-  ctx.fillStyle = '#F26430';
-  drawStarPath(ctx, 0, 0, 20, 9, 5);
-  ctx.fill();
-  setInk(ctx, 2.2);
-  ctx.stroke();
-  ctx.restore();
-
-  // ODDITY 3: Triple-Scoop Ice Cream Cone vs Blooming Cactus in a Cone!
-  ctx.save();
-  ctx.translate(548, 314);
-  // Waffle cone base in holder
-  ctx.fillStyle = '#E6A04B';
+  // Sailboat bobbing on water
+  const bob = Math.sin(t * 2.4) * 3;
   ctx.beginPath();
-  ctx.moveTo(-20, -14);
-  ctx.lineTo(20, -14);
-  ctx.lineTo(0, 32);
+  ctx.moveTo(372, 304 + bob); ctx.lineTo(408, 304 + bob); ctx.lineTo(400, 316 + bob); ctx.lineTo(380, 316 + bob);
   ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.5);
+  fillStroke(ctx, '#E63946', 2.5);
+  ctx.beginPath();
+  ctx.moveTo(390, 302 + bob); ctx.lineTo(390, 268 + bob); ctx.lineTo(408, 298 + bob); ctx.closePath();
+  fillStroke(ctx, '#FFFDF5', 2.5);
+
+  // 3. Warm Golden Sandy Beach strip
+  ctx.beginPath();
+  ctx.moveTo(0, 396);
+  ctx.quadraticCurveTo(220, 368, 600, 390);
+  ctx.lineTo(600, 480);
+  ctx.lineTo(0, 480);
+  ctx.closePath();
+  fillStroke(ctx, '#FFD166', 3);
+
+  // 4. Cedar Boardwalk Planks & White Pier Railing (foreground lower band)
+  // White boardwalk fence rail
+  inkRect(ctx, 0, 412, 600, 10, '#FFFDF5', 3);
+  inkRect(ctx, 0, 444, 600, 8, '#FFFDF5', 2.5);
+  for (let px = 22; px < 600; px += 72) {
+    inkRect(ctx, px, 404, 12, 66, '#FFFDF5', 3);
+  }
+  // Cedar boardwalk floor
+  ctx.fillStyle = '#C97B3A';
+  ctx.fillRect(0, 466, 600, 154);
+  setupInk(ctx, 2.5);
+  for (let y = 466; y < 620; y += 26) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(600, y); ctx.stroke();
+  }
+  for (let x = 40; x < 600; x += 90) {
+    ctx.beginPath(); ctx.moveTo(x, 466); ctx.lineTo(x - 18, 620); ctx.stroke();
+  }
+
+  // 5. Candy-striped Ice Cream Booth (left-mid)
+  inkRoundRect(ctx, 26, 250, 134, 156, 8, '#FFF8E8', 3.5);
+  inkRect(ctx, 42, 296, 102, 54, '#241B4D', 3);
+  inkRoundRect(ctx, 32, 344, 122, 14, 4, '#2EC4B6', 3);
+  // Red-and-white striped awning
+  for (let i = 0; i < 6; i++) {
+    inkRoundRect(ctx, 18 + i * 25, 250, 26, 36, 8, i % 2 === 0 ? '#E63946' : '#FFFDF5', 3);
+  }
+
+  // Festive carnival bunting string across top sky
+  setupInk(ctx, 2.5);
+  ctx.beginPath();
+  ctx.moveTo(0, 26);
+  ctx.quadraticCurveTo(300, 82, 600, 24);
   ctx.stroke();
-  fillStrokeRect(ctx, -18, 22, 36, 10, '#1F7A73', 2);
-
-  if (!isDiff) {
-    // Three lush ice cream scoops + cherry!
-    fillStrokeCircle(ctx, -12, -24, 16, '#FF8AA8', 2.4); // strawberry
-    fillStrokeCircle(ctx, 12, -24, 16, '#7FE3BE', 2.4); // mint
-    fillStrokeCircle(ctx, 0, -44, 16, '#FFF2B2', 2.4); // vanilla
-    fillStrokeCircle(ctx, 0, -63, 7, '#D93829', 2.2); // cherry
-  } else {
-    // Prickly blooming green saguaro cactus stuffed into the waffle cone!
-    fillStrokeRoundRect(ctx, -14, -68, 28, 58, 14, '#369E54', 2.6);
-    // Left & right cactus arms
-    fillStrokeRoundRect(ctx, -32, -46, 20, 14, 7, '#369E54', 2.4);
-    fillStrokeRoundRect(ctx, -32, -62, 13, 24, 6, '#369E54', 2.4);
-    fillStrokeRoundRect(ctx, 12, -42, 20, 14, 7, '#369E54', 2.4);
-    fillStrokeRoundRect(ctx, 19, -58, 13, 24, 6, '#369E54', 2.4);
-    // Bright coral cactus flower on top
-    fillStrokeCircle(ctx, 0, -72, 9, '#FF5E7E', 2.2);
-    fillStrokeCircle(ctx, 0, -72, 3.5, '#FFD13B', 0);
+  const flagCols = ['#FFE01B', '#00E5FF', '#FF2E93', '#38D958', '#FF6B35'];
+  for (let i = 0; i < 11; i++) {
+    const fx = 34 + i * 52;
+    const fy = 36 + Math.sin((i / 10) * Math.PI) * 26;
+    ctx.beginPath();
+    ctx.moveTo(fx - 12, fy); ctx.lineTo(fx + 12, fy); ctx.lineTo(fx, fy + 22); ctx.closePath();
+    fillStroke(ctx, flagCols[i % flagCols.length], 2.5);
   }
-  ctx.restore();
 
-  // 11. ODDITY 7: Big Pier Sun Umbrella (bottom center-right, x: 406, y: 408)
-  ctx.save();
-  ctx.translate(406, 408);
-  shadowOval(ctx, 0, 74, 58, 12, 0.22);
-  // Pole
-  fillStrokeRect(ctx, -4, -14, 8, 88, '#FFF5E1', 2.4);
-  if (!isDiff) {
-    // Coral & cream striped canopy
-    ctx.beginPath();
-    ctx.arc(0, 0, 74, Math.PI, 0);
-    ctx.closePath();
-    ctx.fillStyle = '#E85D4A';
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    ctx.fillStyle = '#FFF5E1';
-    ctx.fillRect(-38, -76, 24, 78);
-    ctx.fillRect(14, -76, 24, 78);
-    ctx.restore();
-    setInk(ctx, 2.8);
-    ctx.beginPath();
-    ctx.arc(0, 0, 74, Math.PI, 0);
-    ctx.closePath();
-    ctx.stroke();
+  // ================= 8 BIG COMICAL ODDITIES (BOARDWALK) =================
+
+  // ODDITY 1 (b1): Giant Ice Cream Cone Roof Sign (x:94, y:194)
+  // Original: Pink, vanilla & mint scoops | Mod: Three fuzzy neon-green tennis balls stacked with a red cherry!
+  ctx.beginPath();
+  ctx.moveTo(72, 212); ctx.lineTo(116, 212); ctx.lineTo(94, 256); ctx.closePath();
+  fillStroke(ctx, '#F2A649', 3.5);
+  if (!isMod) {
+    inkCircle(ctx, 82, 198, 17, '#FF70A6', 3);
+    inkCircle(ctx, 106, 198, 17, '#5CE1E6', 3);
+    inkCircle(ctx, 94, 174, 17, '#FFFDF5', 3);
+    inkCircle(ctx, 94, 156, 7, '#E63946', 2.5);
   } else {
-    // Bright teal canopy with giant golden polka dots!
+    // 3 stacked bright chartreuse tennis balls with white curved seams!
+    const balls = [[82, 198], [106, 198], [94, 172]];
+    for (const [bx, by] of balls) {
+      inkCircle(ctx, bx, by, 17, '#C4F500', 3);
+      ctx.strokeStyle = '#FFFDF5';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(bx - 12, by, 12, -0.8, 0.8);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx + 12, by, 12, Math.PI - 0.8, Math.PI + 0.8);
+      ctx.stroke();
+    }
+    inkCircle(ctx, 94, 152, 7, '#E63946', 2.5);
+  }
+
+  // ODDITY 2 (b2): Hot Air Balloon in Sunset Sky (x:462, y:118)
+  // Original: Striped hot air balloon | Mod: Giant floating Yellow Rubber Duck balloon!
+  const floatY = Math.sin(t * 1.6) * 5;
+  // Wicker basket
+  inkRoundRect(ctx, 450, 166 + floatY, 24, 18, 4, '#B86228', 2.5);
+  setupInk(ctx, 2);
+  ctx.beginPath();
+  ctx.moveTo(454, 166 + floatY); ctx.lineTo(448, 150 + floatY);
+  ctx.moveTo(470, 166 + floatY); ctx.lineTo(476, 150 + floatY);
+  ctx.stroke();
+  if (!isMod) {
+    // Classic red/yellow/teal hot air balloon
+    inkCircle(ctx, 462, 114 + floatY, 38, '#E63946', 3.5);
+    inkEllipse(ctx, 462, 114 + floatY, 22, 37, '#FFD21F', 3);
+    inkEllipse(ctx, 462, 114 + floatY, 9, 37, '#00B4D8', 2.5);
+  } else {
+    // Giant yellow rubber duck hot air balloon!
+    inkEllipse(ctx, 456, 126 + floatY, 40, 26, '#FFE01B', 3.5);
+    inkCircle(ctx, 480, 96 + floatY, 22, '#FFE01B', 3.5);
+    inkEllipse(ctx, 504, 100 + floatY, 13, 7, '#FF6B1A', 3);
+    inkCircle(ctx, 486, 92 + floatY, 4.5, INK, 0);
     ctx.beginPath();
-    ctx.arc(0, 0, 74, Math.PI, 0);
-    ctx.closePath();
-    ctx.fillStyle = '#1B8F8A';
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    [[-46, -18], [-18, -42], [20, -44], [46, -18], [0, -16]].forEach(([dx, dy]) => {
-      fillStrokeCircle(ctx, dx, dy, 12, '#FFD13B', 2);
-    });
-    ctx.restore();
-    setInk(ctx, 2.8);
-    ctx.beginPath();
-    ctx.arc(0, 0, 74, Math.PI, 0);
-    ctx.closePath();
+    ctx.arc(448, 126 + floatY, 16, 0.2, Math.PI - 0.3);
+    setupInk(ctx, 3);
     ctx.stroke();
   }
-  fillStrokeCircle(ctx, 0, -76, 6, '#FFD13B', 2.2);
-  ctx.restore();
 
-  applyRisoFinish(ctx);
+  // ODDITY 3 (b3): Beach Umbrella mid-right (x:508, y:366)
+  // Original: Turquoise & yellow stripes | Mod: Giant Pepperoni Pizza slice canopy!
+  setupInk(ctx, 5);
+  ctx.beginPath(); ctx.moveTo(508, 366); ctx.lineTo(508, 444); ctx.stroke();
+  if (!isMod) {
+    ctx.beginPath();
+    ctx.arc(508, 372, 54, Math.PI, 0);
+    ctx.closePath();
+    fillStroke(ctx, '#00D2FF', 3.5);
+    ctx.beginPath();
+    ctx.moveTo(508, 318); ctx.lineTo(478, 372); ctx.lineTo(538, 372); ctx.closePath();
+    fillStroke(ctx, '#FFD21F', 3);
+  } else {
+    // Giant cheesy pepperoni pizza canopy with crust rim!
+    ctx.beginPath();
+    ctx.arc(508, 372, 56, Math.PI, 0);
+    ctx.closePath();
+    fillStroke(ctx, '#E08E3B', 3.5); // crust
+    ctx.beginPath();
+    ctx.arc(508, 372, 46, Math.PI, 0);
+    ctx.closePath();
+    fillStroke(ctx, '#FFD43B', 3); // cheese
+    // Pepperoni slices
+    for (const [px, py] of [[480, 358], [500, 342], [524, 346], [540, 360], [510, 360]]) {
+      inkCircle(ctx, px, py, 8, '#D92626', 2.5);
+    }
+  }
+
+  // ODDITY 4 (b4): Life Preserver Ring hanging on central railing (x:300, y:434)
+  // Original: Red & white lifebuoy | Mod: Giant pink-frosted sprinkled donut!
+  if (!isMod) {
+    inkCircle(ctx, 300, 434, 34, '#FFFDF5', 3.5);
+    for (let i = 0; i < 4; i++) {
+      const a = i * (Math.PI / 2);
+      ctx.beginPath();
+      ctx.arc(300, 434, 34, a - 0.3, a + 0.3);
+      ctx.arc(300, 434, 15, a + 0.3, a - 0.3, true);
+      ctx.closePath();
+      fillStroke(ctx, '#E63946', 2.5);
+    }
+    inkCircle(ctx, 300, 434, 15, '#FFD166', 3);
+  } else {
+    // Giant pink-frosted donut with rainbow sprinkles!
+    inkCircle(ctx, 300, 434, 35, '#E89B42', 3.5);
+    inkCircle(ctx, 300, 434, 29, '#FF5CA8', 3);
+    inkCircle(ctx, 300, 434, 13, '#FFD166', 3);
+    const sprinkles = [
+      [284, 418, '#FFD21F'], [312, 414, '#00E5FF'], [322, 436, '#38D958'],
+      [308, 454, '#FFFDF5'], [280, 446, '#FFE01B'], [276, 430, '#00E5FF'],
+    ];
+    for (const [sx, sy, col] of sprinkles) {
+      inkRoundRect(ctx, sx - 5, sy - 2, 10, 5, 2, col, 1.5);
+    }
+  }
+
+  // ODDITY 5 (b5): Sandcastle on beach (x:372, y:396)
+  // Original: Red paper flags | Mod: Tiny hovering green UFO saucer beaming up a sand bucket!
+  inkRoundRect(ctx, 342, 384, 62, 32, 4, '#F5B841', 3);
+  inkRect(ctx, 346, 366, 20, 22, '#F5B841', 3);
+  inkRect(ctx, 380, 366, 20, 22, '#F5B841', 3);
+  inkRoundRect(ctx, 364, 394, 18, 22, 8, '#7A421D', 2.5);
+  if (!isMod) {
+    setupInk(ctx, 2.5);
+    ctx.beginPath(); ctx.moveTo(356, 366); ctx.lineTo(356, 342); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(356, 342); ctx.lineTo(374, 348); ctx.lineTo(356, 354); ctx.closePath();
+    fillStroke(ctx, '#E63946', 2);
+  } else {
+    // Glowing tractor beam + mini hovering UFO saucer!
+    ctx.save();
+    ctx.fillStyle = 'rgba(72, 255, 168, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(362, 336); ctx.lineTo(384, 336); ctx.lineTo(398, 378); ctx.lineTo(348, 378);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // Tiny floating blue sand bucket in beam
+    inkRoundRect(ctx, 365, 354 + Math.sin(t * 4) * 3, 16, 14, 3, '#2979FF', 2.5);
+    // Silver & neon-green UFO saucer
+    inkEllipse(ctx, 373, 332, 28, 10, '#C8D6E5', 3);
+    ctx.beginPath();
+    ctx.arc(373, 328, 14, Math.PI, 0);
+    ctx.closePath();
+    fillStroke(ctx, '#38FF88', 2.5);
+  }
+
+  // ODDITY 6 (b6): Seagull perched on left boardwalk post (x:94, y:438)
+  // Original: Eyeing a french fry | Mod: Wearing a Navy Captain's peaked cap & golden binoculars!
+  inkRoundRect(ctx, 76, 466, 36, 56, 4, '#8A4E22', 3.5);
+  // Seagull body
+  inkEllipse(ctx, 96, 444, 30, 20, '#FFFDF5', 3.5);
+  inkEllipse(ctx, 102, 446, 20, 11, '#A9BCD0', 2.5);
+  inkCircle(ctx, 84, 418, 17, '#FFFDF5', 3.5);
+  // Yellow beak
+  ctx.beginPath();
+  ctx.moveTo(70, 416); ctx.lineTo(50, 422); ctx.lineTo(70, 426); ctx.closePath();
+  fillStroke(ctx, '#FFB703', 2.5);
+  inkCircle(ctx, 79, 415, 3, INK, 0);
+  if (!isMod) {
+    // Holding a golden french fry in beak
+    inkRoundRect(ctx, 38, 422, 28, 8, 3, '#FFD21F', 2.5);
+  } else {
+    // Navy Captain's hat with gold anchor badge!
+    inkRoundRect(ctx, 64, 394, 42, 14, 5, '#FFFDF5', 3);
+    inkRect(ctx, 66, 404, 38, 6, '#142850', 2);
+    inkRoundRect(ctx, 56, 408, 28, 6, 3, '#142850', 2);
+    inkCircle(ctx, 85, 400, 4.5, '#FFD21F', 1.5);
+    // Golden binoculars held to eyes
+    inkRoundRect(ctx, 52, 412, 22, 12, 4, '#FFD21F', 2.5);
+    inkCircle(ctx, 54, 418, 5, '#00E5FF', 2);
+  }
+
+  // ODDITY 7 (b7): Red Crab on Boardwalk Foreground (x:220, y:556)
+  // Original: Holding a cream seashell | Mod: Wearing TWO giant bright-red boxing gloves!
+  shadowEllipse(ctx, 220, 584, 54, 12, 0.24);
+  // Crab legs
+  setupInk(ctx, 3.5);
+  for (const dir of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(220 + dir * 24, 558 + i * 6);
+      ctx.lineTo(220 + dir * 48, 566 + i * 8);
+      ctx.stroke();
+    }
+  }
+  inkEllipse(ctx, 220, 560, 34, 22, '#F03A3A', 3.5);
+  // Eye stalks
+  inkCircle(ctx, 208, 534, 7, '#FFFDF5', 2.5);
+  inkCircle(ctx, 232, 534, 7, '#FFFDF5', 2.5);
+  inkCircle(ctx, 208, 534, 3, INK, 0);
+  inkCircle(ctx, 232, 534, 3, INK, 0);
+  if (!isMod) {
+    // Classic crab claws + cream seashell
+    inkCircle(ctx, 180, 536, 13, '#F03A3A', 3);
+    inkCircle(ctx, 260, 536, 13, '#F03A3A', 3);
+    inkEllipse(ctx, 262, 526, 12, 10, '#FFF3D6', 2.5);
+  } else {
+    // Giant yellow-cuffed crimson BOXING GLOVES!
+    inkRoundRect(ctx, 162, 514, 32, 28, 12, '#D90429', 3.5);
+    inkRect(ctx, 170, 538, 18, 9, '#FFD21F', 2.5);
+    inkRoundRect(ctx, 246, 514, 32, 28, 12, '#D90429', 3.5);
+    inkRect(ctx, 252, 538, 18, 9, '#FFD21F', 2.5);
+    // White boxing highlight shine
+    inkEllipse(ctx, 174, 524, 6, 4, '#FF99AC', 0);
+    inkEllipse(ctx, 258, 524, 6, 4, '#FF99AC', 0);
+  }
+
+  // ODDITY 8 (b8): Boardwalk Arcade Claw Machine (x:516, y:512)
+  // Original: Stuffed teddy bears inside | Mod: Giant tuxedo cat waving inside the glass!
+  shadowEllipse(ctx, 516, 598, 58, 11, 0.25);
+  inkRoundRect(ctx, 464, 426, 104, 170, 10, '#E63946', 3.5);
+  inkRoundRect(ctx, 474, 434, 84, 20, 5, '#FFD21F', 2.5);
+  // Glass cabinet window
+  inkRoundRect(ctx, 474, 458, 84, 86, 6, '#B8F2FF', 3);
+  // Claw crane at top
+  setupInk(ctx, 2.5);
+  ctx.beginPath(); ctx.moveTo(516, 458); ctx.lineTo(516, 474); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(506, 482); ctx.lineTo(516, 472); ctx.lineTo(526, 482); ctx.stroke();
+  if (!isMod) {
+    // Pile of colorful plush teddy bears
+    inkCircle(ctx, 494, 526, 15, '#D98C4E', 2.5);
+    inkCircle(ctx, 536, 526, 15, '#FF70A6', 2.5);
+    inkCircle(ctx, 515, 516, 16, '#FFD21F', 2.5);
+  } else {
+    // Tuxedo cat sitting inside the claw machine waving paw at the glass!
+    inkEllipse(ctx, 516, 528, 26, 20, '#1D2233', 3);
+    inkEllipse(ctx, 516, 532, 14, 13, '#FFFDF5', 2);
+    inkCircle(ctx, 516, 502, 20, '#1D2233', 3);
+    ctx.beginPath(); ctx.moveTo(498, 492); ctx.lineTo(496, 474); ctx.lineTo(512, 486); ctx.closePath();
+    fillStroke(ctx, '#1D2233', 2.5);
+    ctx.beginPath(); ctx.moveTo(534, 492); ctx.lineTo(536, 474); ctx.lineTo(520, 486); ctx.closePath();
+    fillStroke(ctx, '#1D2233', 2.5);
+    inkCircle(ctx, 508, 500, 5, '#38FF88', 2);
+    inkCircle(ctx, 524, 500, 5, '#38FF88', 2);
+    inkCircle(ctx, 508, 500, 2, INK, 0);
+    inkCircle(ctx, 524, 500, 2, INK, 0);
+    // Waving white paw
+    inkCircle(ctx, 544, 506, 10, '#FFFDF5', 2.5);
+  }
+  // Joystick & prize chute below
+  inkRoundRect(ctx, 482, 556, 36, 28, 5, '#1D2233', 2.5);
+  inkCircle(ctx, 538, 562, 8, '#FFD21F', 2.5);
 }
 
 // ============================================================================
 // WORLD 4: LANTERN NIGHT MARKET
+// Deep saturated teal evening sky + glowing vermilion & gold paper lanterns
 // ============================================================================
-function drawMarketScene(ctx, isDiff, t) {
-  // 1. Deep twilight teal night sky + distant alleyway backdrop (fills cleanly to cobbles at y=370)
-  ctx.fillStyle = '#142938';
-  ctx.fillRect(0, 0, SCENE_W, 372);
-  // Distant dim alley wall behind the market stalls
-  ctx.fillStyle = '#1C3546';
-  ctx.fillRect(0, 216, SCENE_W, 156);
-  // Warm distant alley windows
-  fillStrokeRect(ctx, 154, 242, 34, 42, '#E8B65A', 2);
-  fillStrokeRect(ctx, 468, 250, 24, 38, '#E8B65A', 2);
 
-  const stars = [[66, 36], [122, 62], [244, 34], [386, 48], [468, 28], [590, 52], [312, 68]];
-  stars.forEach(([sx, sy], i) => {
-    const r = 2 + Math.sin(t * 2.5 + i) * 0.8;
-    fillStrokeCircle(ctx, sx, sy, r, '#FFE588', 0);
-  });
-  // Glowing moon
-  fillStrokeCircle(ctx, 496, 56, 20, '#FFE485', 2);
-  ctx.fillStyle = '#142938';
+function drawNightMarketScene(ctx, variant, t) {
+  const isMod = variant === 1;
+
+  // 1. Rich saturated deep teal-cerulean evening sky
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 320);
+  skyGrad.addColorStop(0, '#073B4C');
+  skyGrad.addColorStop(0.6, '#0E6B7D');
+  skyGrad.addColorStop(1, '#1B9AAA');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, 600, 320);
+
+  // Glowing golden crescent moon & distant tiled pagoda roofs
+  inkCircle(ctx, 526, 62, 26, '#FFE66D', 2.5);
+  ctx.fillStyle = '#09495B';
+  ctx.beginPath(); ctx.arc(538, 56, 22, 0, Math.PI * 2); ctx.fill();
+
+  // Background pagoda eaves
   ctx.beginPath();
-  ctx.arc(505, 50, 17, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(0, 220); ctx.lineTo(190, 220); ctx.lineTo(220, 198); ctx.lineTo(380, 198);
+  ctx.lineTo(410, 220); ctx.lineTo(600, 220); ctx.lineTo(600, 340); ctx.lineTo(0, 340);
+  ctx.closePath();
+  fillStroke(ctx, '#093847', 3);
 
-  // Side shop facades & warm shoji glowing windows with wooden lattice grids
-  fillStrokeRect(ctx, 0, 146, 138, 224, '#243D4D', 2.4);
-  fillStrokeRect(ctx, 488, 118, 152, 252, '#243D4D', 2.4);
-  fillStrokeRect(ctx, 24, 174, 48, 56, '#F7C96B', 2.2);
-  setInk(ctx, 1.6);
+  // 2. Main Bamboo Night-Market Ramen & Dumpling Stall
+  // Warm glowing interior
+  inkRoundRect(ctx, 44, 196, 512, 234, 8, '#FFBA49', 3.5);
+  inkRect(ctx, 58, 210, 484, 128, '#FFF0C2', 2.5);
+
+  // Curved crimson tiled stall roof
   ctx.beginPath();
-  ctx.moveTo(48, 174); ctx.lineTo(48, 230);
-  ctx.moveTo(24, 202); ctx.lineTo(72, 202);
-  ctx.stroke();
-
-  fillStrokeRect(ctx, 528, 198, 66, 54, '#F7C96B', 2.2);
-  setInk(ctx, 1.6);
-  ctx.beginPath();
-  ctx.moveTo(550, 198); ctx.lineTo(550, 252);
-  ctx.moveTo(572, 198); ctx.lineTo(572, 252);
-  ctx.moveTo(528, 225); ctx.lineTo(594, 225);
-  ctx.stroke();
-
-  // Roof cat silhouette (decoy charm)
-  fillStrokeCircle(ctx, 546, 108, 9, '#11161C', 0);
-  fillStrokeEllipse(ctx, 562, 112, 14, 9, '#11161C', 0);
-
-  // 2. Cobblestone night-market alleyway
-  fillStrokeRect(ctx, 0, 370, SCENE_W, 150, '#3D4852', 2.5);
-  ctx.strokeStyle = 'rgba(29, 26, 23, 0.35)';
-  ctx.lineWidth = 1.8;
-  for (let row = 0; row < 5; row++) {
-    const cy = 370 + row * 30;
-    const off = (row % 2) * 28;
-    for (let cx = off - 28; cx < SCENE_W; cx += 56) {
-      ctx.fillStyle = ((row + Math.floor(cx / 56)) % 3 === 0) ? '#4A5763' : '#3A444E';
-      fillStrokeRoundRect(ctx, cx + 2, cy + 2, 52, 26, 6, ctx.fillStyle, 1.8);
-    }
+  ctx.moveTo(12, 212);
+  ctx.quadraticCurveTo(300, 150, 588, 212);
+  ctx.lineTo(568, 174);
+  ctx.quadraticCurveTo(300, 122, 32, 174);
+  ctx.closePath();
+  fillStroke(ctx, '#D62828', 4);
+  // Roof tile ribs
+  setupInk(ctx, 2.5);
+  for (let x = 68; x <= 532; x += 46) {
+    ctx.beginPath(); ctx.moveTo(x, 162); ctx.lineTo(x - 6, 196); ctx.stroke();
   }
 
-  // 3. Central Wooden Street-Food Stall
-  // Tiled dark eaves roof
-  ctx.fillStyle = '#2B3540';
-  ctx.beginPath();
-  ctx.moveTo(188, 166);
-  ctx.lineTo(486, 166);
-  ctx.lineTo(464, 126);
-  ctx.lineTo(210, 126);
-  ctx.closePath();
-  ctx.fill();
-  setInk(ctx, 2.8);
-  ctx.stroke();
+  // Indigo noren fabric curtains hanging under eaves
+  for (let i = 0; i < 6; i++) {
+    const nx = 68 + i * 78;
+    inkRoundRect(ctx, nx, 206, 66, 48, 5, i % 2 === 0 ? '#1D3557' : '#264673', 3);
+    inkCircle(ctx, nx + 33, 230, 11, '#FFFDF5', 2);
+  }
 
-  // Warm illuminated interior of stall
-  fillStrokeRect(ctx, 212, 166, 250, 206, '#FFE3A8', 2.8);
-  // Back wall wooden shelf & bottles + menu chalkboard with chalk doodles
-  fillStrokeRect(ctx, 224, 248, 226, 8, '#8C4E28', 2);
-  fillStrokeRoundRect(ctx, 238, 222, 14, 26, 3, '#3D9E8A', 1.8);
-  fillStrokeRoundRect(ctx, 258, 226, 14, 22, 3, '#E89B38', 1.8);
-  fillStrokeRect(ctx, 404, 258, 48, 44, '#243330', 2.2); // menu chalkboard
-  ctx.strokeStyle = '#FFF5E1';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(412, 270); ctx.lineTo(442, 270);
-  ctx.moveTo(412, 280); ctx.lineTo(436, 280);
-  ctx.moveTo(412, 290); ctx.lineTo(444, 290);
-  ctx.stroke();
-  // Timber support posts
-  fillStrokeRect(ctx, 208, 166, 16, 206, '#7D4222', 2.6);
-  fillStrokeRect(ctx, 452, 166, 16, 206, '#7D4222', 2.6);
-  // Stall wooden counter
-  fillStrokeRoundRect(ctx, 198, 344, 280, 18, 4, '#C27438', 2.6);
-  fillStrokeRect(ctx, 206, 362, 264, 48, '#8C4E28', 2.6);
+  // Wooden Bamboo Counter
+  inkRoundRect(ctx, 36, 336, 528, 26, 6, '#C86D27', 3.5);
+  inkRect(ctx, 46, 362, 508, 72, '#964918', 3.5);
+  // Vertical bamboo slats on counter front
+  setupInk(ctx, 2);
+  for (let x = 76; x < 540; x += 36) {
+    ctx.beginPath(); ctx.moveTo(x, 362); ctx.lineTo(x, 434); ctx.stroke();
+  }
 
-  // 4. ODDITY 5: Noren Stall Curtain (center, x: 338, y: 204) — Indigo Waves vs Vermilion Moons!
-  for (let i = 0; i < 3; i++) {
-    const nx = 230 + i * 74;
-    const sway = Math.sin(t * 2 + i * 0.8) * 2;
-    ctx.save();
-    ctx.translate(nx, 168);
-    fillStrokeRoundRect(ctx, sway, 0, 68, 72, 4, isDiff ? '#D93829' : '#25437A', 2.5);
-    if (!isDiff) {
-      // Crisp white wave crest arcs
-      ctx.strokeStyle = '#FFFDF7';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(34 + sway, 46, 18, Math.PI * 1.05, Math.PI * 1.95);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(34 + sway, 58, 11, Math.PI * 1.05, Math.PI * 1.95);
-      ctx.stroke();
-    } else {
-      // Bold golden crescent moon on vermilion cloth
-      fillStrokeCircle(ctx, 34 + sway, 38, 16, '#FFD449', 2);
-      ctx.fillStyle = '#D93829';
-      ctx.beginPath();
-      ctx.arc(41 + sway, 34, 13, 0, Math.PI * 2);
-      ctx.fill();
+  // Hanging red chili string & menu signboard inside stall
+  inkRoundRect(ctx, 464, 258, 72, 68, 6, '#FFFDF5', 3);
+  inkRect(ctx, 476, 268, 48, 8, '#E63946', 0);
+  inkRect(ctx, 476, 284, 38, 6, '#1D3557', 0);
+  inkRect(ctx, 476, 298, 44, 6, '#1D3557', 0);
+  inkRect(ctx, 476, 310, 30, 6, '#E63946', 0);
+
+  // 3. Glossy Wet Cobblestone Night Street + warm lantern reflections
+  ctx.fillStyle = '#154454';
+  ctx.fillRect(0, 434, 600, 186);
+  // Cobblestone grid & colorful puddles
+  ctx.fillStyle = '#1D5B6E';
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 11; c++) {
+      const cx = c * 58 + (r % 2) * 28 - 10;
+      const cy = 442 + r * 30;
+      inkRoundRect(ctx, cx, cy, 48, 22, 8, '#1C5669', 1.8);
     }
+  }
+  // Shimmering warm reflection pools
+  ctx.fillStyle = 'rgba(255, 196, 61, 0.25)';
+  ctx.beginPath(); ctx.ellipse(290, 566, 110, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 77, 109, 0.22)';
+  ctx.beginPath(); ctx.ellipse(150, 520, 66, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Red street stools in front of counter
+  for (const sx of [224, 344]) {
+    inkRect(ctx, sx - 16, 452, 8, 40, '#B01E28', 2.5);
+    inkRect(ctx, sx + 8, 452, 8, 40, '#B01E28', 2.5);
+    inkEllipse(ctx, sx, 448, 26, 10, '#E63946', 3);
+  }
+
+  // 4. Overhead Glowing Paper Lantern Garland String
+  setupInk(ctx, 3);
+  ctx.beginPath();
+  ctx.moveTo(0, 46);
+  ctx.quadraticCurveTo(300, 112, 600, 46);
+  ctx.stroke();
+
+  function drawPaperLantern(lx, ly, col, sway) {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(sway);
+    // Warm glow halo
+    ctx.fillStyle = 'rgba(255, 220, 90, 0.22)';
+    ctx.beginPath(); ctx.arc(0, 26, 32, 0, Math.PI * 2); ctx.fill();
+    inkRect(ctx, -10, 0, 20, 8, '#171622', 2);
+    inkEllipse(ctx, 0, 26, 22, 24, col, 3);
+    inkRect(ctx, -9, 48, 18, 7, '#171622', 2);
+    // Gold tassel
+    setupInk(ctx, 3);
+    ctx.strokeStyle = '#FFD21F';
+    ctx.beginPath(); ctx.moveTo(0, 55); ctx.lineTo(0, 70); ctx.stroke();
+    ctx.restore();
+  }
+  const sway = Math.sin(t * 1.8) * 0.06;
+  drawPaperLantern(54, 58, '#FF4D4D', sway);
+  drawPaperLantern(434, 68, '#FF9F1C', -sway);
+
+  // ================= 8 BIG COMICAL ODDITIES (NIGHT MARKET) =================
+
+  // ODDITY 1 (n1): Hero Paper Lantern (x:156, y:96)
+  // Original: Vermilion paper lantern | Mod: Glowing smiling yellow Pufferfish hanging on the lantern string!
+  if (!isMod) {
+    drawPaperLantern(156, 68, '#FF2E63', sway * 1.1);
+  } else {
+    ctx.save();
+    ctx.translate(156, 98);
+    ctx.rotate(sway);
+    // Spikes around pufferfish
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 24, Math.sin(a) * 24);
+      ctx.lineTo(Math.cos(a) * 36, Math.sin(a) * 36);
+      ctx.lineTo(Math.cos(a + 0.22) * 24, Math.sin(a + 0.22) * 24);
+      ctx.closePath();
+      fillStroke(ctx, '#FF9F1C', 2);
+    }
+    inkCircle(ctx, 0, 0, 27, '#FFE033', 3.5);
+    inkEllipse(ctx, 0, 10, 20, 13, '#FFF8D6', 0);
+    // Cute puffer eyes & rosy cheeks
+    inkCircle(ctx, -10, -5, 6, '#FFFDF5', 2);
+    inkCircle(ctx, 10, -5, 6, '#FFFDF5', 2);
+    inkCircle(ctx, -10, -5, 2.5, INK, 0);
+    inkCircle(ctx, 10, -5, 2.5, INK, 0);
+    inkCircle(ctx, 0, 6, 4.5, '#FF4D6D', 2);
     ctx.restore();
   }
 
-  // 5. Overhead Lantern Garland (decoy warm lights)
-  setInk(ctx, 2.4);
-  ctx.beginPath();
-  ctx.moveTo(0, 82);
-  ctx.quadraticCurveTo(320, 136, SCENE_W, 86);
-  ctx.stroke();
-  for (let i = 0; i < 9; i++) {
-    const lx = 44 + i * 68;
-    const ly = 90 + Math.sin((i / 8) * Math.PI) * 24;
-    if (i === 1) continue; // reserve space for giant Oddity 3 lantern
-    fillStrokeCircle(ctx, lx, ly + 10, 11, i % 2 === 0 ? '#FF6B4A' : '#FFD449', 2);
-  }
-
-  // 6. ODDITY 3: Giant Hanging Paper Lantern (top-left, x: 146, y: 142) — Vermilion Kanji vs Winking Smiley!
-  ctx.save();
-  const lSway = Math.sin(t * 2.1) * 0.05;
-  ctx.translate(146, 94);
-  ctx.rotate(lSway);
-  setInk(ctx, 2.6);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, 16);
-  ctx.stroke();
-  if (!isDiff) {
-    // Classic tall vermilion pleated lantern
-    fillStrokeEllipse(ctx, 0, 54, 34, 40, '#E03D2F', 2.8);
-    fillStrokeRect(ctx, -18, 12, 36, 9, '#24201C', 2.2);
-    fillStrokeRect(ctx, -18, 90, 36, 9, '#24201C', 2.2);
-    // Decorative cream calligraphy band
-    fillStrokeRect(ctx, -20, 36, 40, 36, '#FFF4DC', 2);
-    setInk(ctx, 3);
-    ctx.beginPath();
-    ctx.moveTo(-8, 46);
-    ctx.lineTo(8, 46);
-    ctx.moveTo(0, 42);
-    ctx.lineTo(0, 64);
-    ctx.moveTo(-10, 56);
-    ctx.lineTo(10, 56);
-    ctx.stroke();
+  // ODDITY 2 (n2): Giant Steaming Ramen Bowl Roof Sign (x:300, y:120)
+  // Original: Noodles, narutomaki & chopsticks | Mod: Cheerful purple octopus taking a soapy bubble bath in the ramen bowl!
+  drawSteam(ctx, 300, 82, t, 'rgba(255,255,255,0.68)', 3);
+  if (!isMod) {
+    // Noodles & toppings peeking above bowl
+    inkEllipse(ctx, 300, 118, 42, 16, '#FFE066', 3);
+    inkCircle(ctx, 276, 110, 12, '#FFFDF5', 2.5);
+    inkCircle(ctx, 276, 110, 5, '#FF5C8A', 2);
+    inkEllipse(ctx, 322, 108, 12, 14, '#FFFDF5', 2.5);
+    inkCircle(ctx, 322, 108, 6, '#FF9F1C', 1.5);
+    // Chopsticks
+    setupInk(ctx, 4);
+    ctx.beginPath(); ctx.moveTo(260, 88); ctx.lineTo(348, 106); ctx.stroke();
   } else {
-    // Bright Sunny Yellow Round Lantern with cheeky winking smiley face!
-    fillStrokeCircle(ctx, 0, 54, 38, '#FFD83B', 2.8);
-    fillStrokeRect(ctx, -18, 13, 36, 9, '#24201C', 2.2);
-    fillStrokeRect(ctx, -18, 88, 36, 9, '#24201C', 2.2);
-    // Rosy cheeks
-    fillStrokeCircle(ctx, -19, 58, 6, '#FF7B7B', 0);
-    fillStrokeCircle(ctx, 19, 58, 6, '#FF7B7B', 0);
-    // Open eye + winking eye + big grin
-    fillStrokeCircle(ctx, -12, 46, 4.5, INK, 0);
-    setInk(ctx, 3.2);
-    ctx.beginPath();
-    ctx.arc(12, 47, 6, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 56, 13, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
+    // Purple octopus lounging in soapy bubbles inside the bowl!
+    inkCircle(ctx, 300, 96, 26, '#9B38D9', 3.5);
+    // Cute eyes & rubber bath sponge / bubbles
+    inkCircle(ctx, 290, 96, 6, '#FFFDF5', 2);
+    inkCircle(ctx, 310, 96, 6, '#FFFDF5', 2);
+    inkCircle(ctx, 290, 96, 2.5, INK, 0);
+    inkCircle(ctx, 310, 96, 2.5, INK, 0);
+    // Tentacles draped over rim
+    inkEllipse(ctx, 262, 118, 12, 7, '#9B38D9', 2.5, -0.4);
+    inkEllipse(ctx, 338, 118, 12, 7, '#9B38D9', 2.5, 0.4);
+    // Soap bubbles floating up!
+    for (const [bx, by, br] of [[270, 86, 9], [332, 82, 10], [318, 66, 7], [282, 68, 6]]) {
+      inkCircle(ctx, bx, by + Math.sin(t * 3 + bx) * 2, br, '#B8F6FF', 2);
+    }
   }
-  // Tassel
-  setInk(ctx, 3);
-  ctx.strokeStyle = '#FFD449';
+  // Red lacquer ramen bowl
   ctx.beginPath();
-  ctx.moveTo(0, 99);
-  ctx.lineTo(0, 120);
-  ctx.stroke();
-  ctx.restore();
+  ctx.arc(300, 118, 48, 0, Math.PI);
+  ctx.closePath();
+  fillStroke(ctx, '#E63946', 3.5);
+  inkRect(ctx, 262, 134, 76, 8, '#FFD21F', 2);
 
-  // 7. ODDITY 8: Hanging Eave Signboard (top-right, x: 566, y: 146) — Gold Moon vs Coral Star!
-  ctx.save();
-  ctx.translate(566, 146);
-  fillStrokeRoundRect(ctx, -34, -46, 68, 92, 10, '#1D2938', 2.8);
-  fillStrokeRoundRect(ctx, -26, -38, 52, 76, 6, isDiff ? '#331E29' : '#243C54', 2);
-  if (!isDiff) {
-    // Warm gold crescent moon emblem
-    fillStrokeCircle(ctx, 0, 0, 22, '#FFD449', 2.4);
-    ctx.fillStyle = '#243C54';
-    ctx.beginPath();
-    ctx.arc(9, -6, 18, 0, Math.PI * 2);
-    ctx.fill();
+  // ODDITY 3 (n3): Koi Windsock Banner on right eaves (x:526, y:146)
+  // Original: Red & white koi windsock | Mod: Giant flying yellow Banana wearing a crimson superhero cape!
+  const windWave = Math.sin(t * 3) * 4;
+  if (!isMod) {
+    // Red-white koi fish windsock
+    ctx.save();
+    ctx.translate(524, 146 + windWave);
+    inkEllipse(ctx, 0, 0, 38, 16, '#FF4D4D', 3);
+    inkRect(ctx, -12, -14, 14, 28, '#FFFDF5', 2);
+    inkCircle(ctx, -22, -3, 5, '#FFFDF5', 2);
+    inkCircle(ctx, -23, -3, 2, INK, 0);
+    ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(54, -14); ctx.lineTo(50, 14); ctx.closePath();
+    fillStroke(ctx, '#FFD21F', 2.5);
+    ctx.restore();
   } else {
-    // Bright coral 5-point star emblem!
-    ctx.fillStyle = '#FF5C5C';
-    drawStarPath(ctx, 0, 0, 26, 12, 5);
-    ctx.fill();
-    setInk(ctx, 2.4);
-    ctx.stroke();
-    fillStrokeCircle(ctx, 0, 0, 6, '#FFD449', 1.8);
-  }
-  ctx.restore();
-
-  // 8. ODDITY 6: Large Stall Parasol (left, x: 96, y: 312) — Teal vs Vivid Marigold Sunburst!
-  ctx.save();
-  ctx.translate(96, 304);
-  shadowOval(ctx, 0, 118, 50, 10, 0.25);
-  fillStrokeRect(ctx, -5, 0, 10, 118, '#7A4626', 2.4);
-  ctx.beginPath();
-  ctx.moveTo(-78, 12);
-  ctx.quadraticCurveTo(0, -54, 78, 12);
-  ctx.closePath();
-  ctx.fillStyle = isDiff ? '#F7B529' : '#1E8A82';
-  ctx.fill();
-  // Rib lines
-  setInk(ctx, 2.2);
-  for (let rx = -48; rx <= 48; rx += 24) {
+    // Giant flying yellow Banana wearing a crimson superhero cape!
+    ctx.save();
+    ctx.translate(524, 146 + windWave);
+    // Flowing red cape behind banana
     ctx.beginPath();
-    ctx.moveTo(0, -24);
-    ctx.lineTo(rx, 12);
-    ctx.stroke();
-  }
-  setInk(ctx, 2.8);
-  ctx.beginPath();
-  ctx.moveTo(-78, 12);
-  ctx.quadraticCurveTo(0, -54, 78, 12);
-  ctx.closePath();
-  ctx.stroke();
-  fillStrokeCircle(ctx, 0, -24, 7, '#D93829', 2);
-  ctx.restore();
-
-  // Stacked red plastic street-food stools (decoy props)
-  [178, 254, 330].forEach((sx) => {
-    fillStrokeRoundRect(ctx, sx - 18, 418, 36, 12, 4, '#D93829', 2.2);
-    fillStrokeRect(ctx, sx - 14, 430, 6, 36, '#B82B1E', 2);
-    fillStrokeRect(ctx, sx + 8, 430, 6, 36, '#B82B1E', 2);
-  });
-
-  // 9. ODDITY 1: Ramen Bowl vs Goldfish Bowl on Counter (x: 266, y: 326)
-  ctx.save();
-  ctx.translate(266, 326);
-  if (!isDiff) {
-    // Steaming red ramen bowl with chopsticks & naruto fishcake!
-    drawSteam(ctx, 0, -18, t);
-    // Chopsticks resting across
-    setInk(ctx, 3);
-    ctx.strokeStyle = '#52341F';
+    ctx.moveTo(-10, -4); ctx.lineTo(48, -22); ctx.lineTo(42, 14); ctx.lineTo(-4, 8); ctx.closePath();
+    fillStroke(ctx, '#E63946', 3);
+    // Curved smiling banana
     ctx.beginPath();
     ctx.moveTo(-36, -12);
-    ctx.lineTo(38, -22);
-    ctx.moveTo(-34, -6);
-    ctx.lineTo(40, -14);
-    ctx.stroke();
-    // Broth & toppings
-    fillStrokeEllipse(ctx, 0, -4, 30, 9, '#F2B84B', 2.2);
-    fillStrokeCircle(ctx, -10, -6, 7, '#FFFDF7', 1.8);
-    fillStrokeCircle(ctx, -10, -6, 3, '#FF7597', 0);
-    fillStrokeCircle(ctx, 10, -5, 6, '#3C9E5E', 1.6);
-    // Red bowl
-    ctx.fillStyle = '#D93829';
-    ctx.beginPath();
-    ctx.moveTo(-32, -4);
-    ctx.lineTo(32, -4);
-    ctx.quadraticCurveTo(26, 20, 0, 20);
-    ctx.quadraticCurveTo(-26, 20, -32, -4);
+    ctx.quadraticCurveTo(0, -28, 34, 8);
+    ctx.quadraticCurveTo(0, 26, -36, -12);
     ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 2.5);
-    ctx.stroke();
-  } else {
-    // Clear glass goldfish bowl with a cheeky bright orange goldfish inside!
-    fillStrokeCircle(ctx, 0, -6, 28, '#B8EEF7', 2.6);
-    // Water fill bottom half
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, -6, 25, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.fillStyle = '#53C7E0';
-    ctx.fillRect(-30, -8, 60, 34);
+    fillStroke(ctx, '#FFE01B', 3.5);
+    // Hero eye mask
+    inkRect(ctx, -22, -12, 18, 8, '#1D3557', 2);
+    inkCircle(ctx, -16, -8, 2, '#FFFDF5', 0);
+    inkCircle(ctx, -9, -8, 2, '#FFFDF5', 0);
     ctx.restore();
-    // Cute orange goldfish swimming
-    const swim = Math.sin(t * 3.5) * 3;
-    fillStrokeEllipse(ctx, -2 + swim, 0, 12, 8, '#FF7A21', 2);
-    ctx.fillStyle = '#FF7A21';
+  }
+
+  // ODDITY 4 (n4): Maneki-Neko Lucky Cat on left counter (x:114, y:304)
+  // Original: Waving paw + gold oval coin | Mod: Wearing gold DJ headphones & spinning a tiny turntable!
+  inkEllipse(ctx, 114, 316, 26, 24, '#FFFDF5', 3.5);
+  inkCircle(ctx, 114, 286, 22, '#FFFDF5', 3.5);
+  ctx.beginPath(); ctx.moveTo(96, 274); ctx.lineTo(92, 256); ctx.lineTo(108, 268); ctx.closePath();
+  fillStroke(ctx, '#E63946', 2.5);
+  ctx.beginPath(); ctx.moveTo(132, 274); ctx.lineTo(136, 256); ctx.lineTo(120, 268); ctx.closePath();
+  fillStroke(ctx, '#E63946', 2.5);
+  inkRect(ctx, 98, 304, 32, 7, '#E63946', 2);
+  if (!isMod) {
+    // Classic happy waving paw & gold koban coin
+    inkEllipse(ctx, 114, 322, 12, 15, '#FFD21F', 2.5);
+    inkRoundRect(ctx, 134, 272, 14, 28, 7, '#FFFDF5', 3);
+    setupInk(ctx, 2.5);
+    ctx.beginPath(); ctx.arc(106, 284, 4, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(122, 284, 4, Math.PI, 0); ctx.stroke();
+  } else {
+    // Gold DJ headphones + sunglasses + mini turntable!
+    ctx.beginPath(); ctx.arc(114, 284, 26, Math.PI * 1.05, Math.PI * 1.95);
+    setupInk(ctx, 6); ctx.stroke();
+    ctx.strokeStyle = '#FFD21F'; ctx.lineWidth = 3.5; ctx.stroke();
+    inkRoundRect(ctx, 84, 276, 11, 22, 5, '#FFD21F', 2.5);
+    inkRoundRect(ctx, 133, 276, 11, 22, 5, '#FFD21F', 2.5);
+    inkRoundRect(ctx, 98, 280, 32, 10, 4, '#161822', 2);
+    // Mini turntable on counter in front of cat
+    inkRoundRect(ctx, 80, 322, 68, 18, 4, '#263248', 3);
+    inkCircle(ctx, 106, 331, 9, '#00E5FF', 2);
+    inkCircle(ctx, 134, 331, 5, '#FF2E93', 2);
+  }
+
+  // ODDITY 5 (n5): Bamboo Dumpling Steamer center counter (x:294, y:304)
+  // Original: Steamed white bao buns | Mod: Three bright yellow peeking rubber/fluffy ducklings!
+  inkRoundRect(ctx, 246, 304, 96, 34, 6, '#E8B268', 3.5);
+  inkRect(ctx, 246, 318, 96, 6, '#B8762E', 2);
+  if (!isMod) {
+    // Three puffy white steamed bao buns
+    inkEllipse(ctx, 270, 300, 18, 15, '#FFFDF5', 3);
+    inkEllipse(ctx, 318, 300, 18, 15, '#FFFDF5', 3);
+    inkEllipse(ctx, 294, 294, 20, 17, '#FFFDF5', 3);
+  } else {
+    // Three bright yellow chirping ducklings poking out of steamer!
+    for (const [dx, dy] of [[268, 296], [294, 288], [320, 296]]) {
+      inkCircle(ctx, dx, dy, 15, '#FFE01B', 3);
+      inkCircle(ctx, dx - 5, dy - 3, 2.5, INK, 0);
+      inkCircle(ctx, dx + 5, dy - 3, 2.5, INK, 0);
+      inkEllipse(ctx, dx, dy + 4, 6, 4, '#FF6B1A', 2);
+    }
+  }
+
+  // ODDITY 6 (n6): Chopstick Holder & Kettle right counter (x:428, y:304)
+  // Original: Wooden chopsticks in ceramic jar | Mod: Bouquet of GIANT colorful swirl lollipops!
+  inkRoundRect(ctx, 408, 296, 40, 42, 8, '#2EC4B6', 3.5);
+  if (!isMod) {
+    // Wooden chopsticks sticking out
+    setupInk(ctx, 4.5);
+    ctx.strokeStyle = '#C77A34';
+    for (const dx of [-10, -3, 4, 11]) {
+      ctx.beginPath(); ctx.moveTo(428 + dx * 0.6, 296); ctx.lineTo(428 + dx * 1.4, 256); ctx.stroke();
+    }
+  } else {
+    // Bouquet of 3 GIANT swirl lollipops!
+    const lolis = [[406, 260, '#FF2E93'], [428, 246, '#00E5FF'], [450, 262, '#FFD21F']];
+    for (const [lx, ly, col] of lolis) {
+      setupInk(ctx, 3.5);
+      ctx.beginPath(); ctx.moveTo(428, 296); ctx.lineTo(lx, ly); ctx.stroke();
+      inkCircle(ctx, lx, ly, 16, col, 3);
+      ctx.strokeStyle = '#FFFDF5';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(lx, ly, 8, 0, Math.PI * 1.6); ctx.stroke();
+    }
+  }
+
+  // ODDITY 7 (n7): Goldfish Scoop Tub foreground left (x:114, y:526)
+  // Original: Swimming goldfish & green lily pads | Mod: Bright yellow Mini Submarine with periscope cruising in tub!
+  shadowEllipse(ctx, 116, 566, 78, 22, 0.28);
+  inkEllipse(ctx, 116, 540, 76, 36, '#B86228', 3.5);
+  inkEllipse(ctx, 116, 534, 66, 28, '#2CE0E0', 3);
+  if (!isMod) {
+    // Lily pads & orange goldfish
+    inkCircle(ctx, 88, 532, 13, '#2ECC71', 2.5);
+    inkEllipse(ctx, 134, 536, 15, 8, '#FF6B1A', 2.5);
+    inkCircle(ctx, 140, 534, 2, INK, 0);
+  } else {
+    // Bright yellow Mini Submarine with periscope & portholes!
+    // Periscope
+    setupInk(ctx, 4.5);
+    ctx.beginPath(); ctx.moveTo(114, 514); ctx.lineTo(114, 488); ctx.lineTo(128, 488); ctx.stroke();
+    inkRoundRect(ctx, 102, 506, 26, 14, 5, '#FFD21F', 3);
+    inkEllipse(ctx, 116, 532, 42, 17, '#FFD21F', 3.5);
+    // Red propeller fin
+    inkRect(ctx, 68, 524, 10, 16, '#E63946', 2.5);
+    // Three glowing blue portholes
+    inkCircle(ctx, 100, 532, 6, '#00B4D8', 2);
+    inkCircle(ctx, 116, 532, 6, '#00B4D8', 2);
+    inkCircle(ctx, 132, 532, 6, '#00B4D8', 2);
+  }
+
+  // ODDITY 8 (n8): Street Delivery Scooter bottom-right (x:476, y:524)
+  // Original: Parked empty scooter with helmet | Mod: Shiba Inu dog wearing aviator goggles & red scarf driving!
+  shadowEllipse(ctx, 476, 588, 86, 14, 0.28);
+  // Scooter wheels
+  inkCircle(ctx, 424, 566, 22, '#222733', 3.5);
+  inkCircle(ctx, 424, 566, 9, '#DCE2EC', 2.5);
+  inkCircle(ctx, 526, 566, 22, '#222733', 3.5);
+  inkCircle(ctx, 526, 566, 9, '#DCE2EC', 2.5);
+  // Teal scooter frame & front shield
+  inkRoundRect(ctx, 412, 534, 124, 30, 14, '#00C4CC', 3.5);
+  inkRoundRect(ctx, 416, 482, 26, 62, 10, '#00C4CC', 3.5);
+  // Headlight glow
+  inkCircle(ctx, 410, 498, 10, '#FFF275', 3);
+  // Seat & delivery box
+  inkRoundRect(ctx, 456, 524, 54, 14, 6, '#3B2820', 3);
+  inkRoundRect(ctx, 514, 492, 52, 42, 6, '#E63946', 3.5);
+  inkRect(ctx, 522, 508, 36, 8, '#FFD21F', 2);
+  if (!isMod) {
+    // Plain white helmet resting on seat
     ctx.beginPath();
-    ctx.moveTo(8 + swim, 0);
-    ctx.lineTo(18 + swim, -7);
-    ctx.lineTo(18 + swim, 7);
+    ctx.arc(482, 524, 18, Math.PI, 0);
     ctx.closePath();
-    ctx.fill();
-    setInk(ctx, 1.8);
-    ctx.stroke();
-    fillStrokeCircle(ctx, -8 + swim, -2, 2.2, INK, 0);
-    // Bubbles
-    fillStrokeCircle(ctx, -12, -16, 3.5, '#FFFDF7', 1.4);
-    fillStrokeCircle(ctx, -6, -24, 2.5, '#FFFDF7', 1.4);
-    // Bowl rim
-    fillStrokeEllipse(ctx, 0, -30, 18, 5, '#E4FAFF', 2.2);
-  }
-  ctx.restore();
-
-  // 10. ODDITY 2: Lucky Cat (Maneki-neko) on Counter (x: 356, y: 318) — Gold Coin vs Glowing Smartphone!
-  ctx.save();
-  ctx.translate(356, 320);
-  // Chubby white porcelain body
-  fillStrokeEllipse(ctx, 0, 8, 22, 20, '#FFFDF7', 2.5);
-  // Red bib collar & gold bell
-  fillStrokeRoundRect(ctx, -16, -6, 32, 8, 4, '#D93829', 2);
-  fillStrokeCircle(ctx, 0, 2, 4.5, '#FFD449', 1.6);
-  // Head & ears
-  fillStrokeCircle(ctx, 0, -18, 18, '#FFFDF7', 2.5);
-  ctx.fillStyle = '#FFFDF7';
-  ctx.beginPath();
-  ctx.moveTo(-14, -28);
-  ctx.lineTo(-18, -42);
-  ctx.lineTo(-4, -34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(14, -28);
-  ctx.lineTo(18, -42);
-  ctx.lineTo(4, -34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // Happy curved eyes
-  setInk(ctx, 2.2);
-  ctx.beginPath();
-  ctx.arc(-6, -20, 4, Math.PI, 0);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(6, -20, 4, Math.PI, 0);
-  ctx.stroke();
-  // Waving paw
-  fillStrokeEllipse(ctx, 18, -14, 7, 12, '#FFFDF7', 2.2, 0.2);
-
-  if (!isDiff) {
-    // Classic golden Koban coin on belly
-    fillStrokeEllipse(ctx, -8, 12, 9, 13, '#FFD13B', 2.2);
-    setInk(ctx, 1.8);
-    ctx.beginPath();
-    ctx.moveTo(-8, 6);
-    ctx.lineTo(-8, 18);
-    ctx.stroke();
+    fillStroke(ctx, '#FFFDF5', 3);
+    inkRect(ctx, 466, 514, 16, 7, '#263248', 2);
   } else {
-    // Holding up a glowing teal smartphone taking a selfie!
-    ctx.save();
-    ctx.translate(24, -26);
-    ctx.rotate(0.18);
-    fillStrokeRoundRect(ctx, -11, -18, 22, 34, 4, '#242933', 2.4);
-    fillStrokeRoundRect(ctx, -8, -14, 16, 24, 2, '#5CF2E6', 1.6);
-    // Tiny selfie icon on screen
-    fillStrokeCircle(ctx, 0, -4, 4, '#FFFDF7', 1.2);
-    ctx.restore();
-  }
-  ctx.restore();
-
-  // 11. ODDITY 7: Bamboo Steamer Stack of Bao Buns (counter right, x: 432, y: 320) — Present vs Missing!
-  if (!isDiff) {
-    ctx.save();
-    ctx.translate(432, 326);
-    drawSteam(ctx, 0, -24, t + 2);
-    fillStrokeRoundRect(ctx, -24, 2, 48, 18, 4, '#E0A85C', 2.4);
-    fillStrokeRoundRect(ctx, -24, -14, 48, 16, 4, '#E8B872', 2.4);
-    // Fluffy white bao buns peeking out top
-    fillStrokeCircle(ctx, -11, -18, 9, '#FFFDF7', 2);
-    fillStrokeCircle(ctx, 11, -18, 9, '#FFFDF7', 2);
-    fillStrokeCircle(ctx, 0, -22, 10, '#FFFDF7', 2);
-    ctx.restore();
-  }
-
-  // 12. Parked Vintage Mint Scooter (bottom-right) + ODDITY 4: Crate of Oranges vs Snoozing Shiba Inu!
-  ctx.save();
-  ctx.translate(534, 412);
-  shadowOval(ctx, 0, 56, 76, 12, 0.28);
-  // Tires
-  fillStrokeCircle(ctx, -44, 42, 20, '#22262B', 2.6);
-  fillStrokeCircle(ctx, -44, 42, 9, '#DDD6C8', 2);
-  fillStrokeCircle(ctx, 46, 42, 20, '#22262B', 2.6);
-  fillStrokeCircle(ctx, 46, 42, 9, '#DDD6C8', 2);
-  // Mint scooter chassis
-  fillStrokeRoundRect(ctx, -56, 4, 110, 34, 14, '#6ED6C4', 2.8);
-  fillStrokeRoundRect(ctx, -54, -46, 18, 60, 8, '#6ED6C4', 2.6);
-  // Headlight
-  fillStrokeCircle(ctx, -58, -32, 10, '#FFE47A', 2.4);
-  // Leather saddle seat
-  fillStrokeRoundRect(ctx, -12, -8, 48, 16, 7, '#6E3B22', 2.4);
-
-  // CARGO SWAP on rear rack (x: +26, y: -32): Crate of Oranges vs Snoozing Shiba Inu!
-  ctx.save();
-  ctx.translate(22, -32);
-  if (!isDiff) {
-    // Wooden crate overflowing with bright tangerines/oranges
-    fillStrokeCircle(ctx, -18, -14, 11, '#FF8C1A', 2.2);
-    fillStrokeCircle(ctx, 0, -18, 12, '#FF7B0F', 2.2);
-    fillStrokeCircle(ctx, 18, -14, 11, '#FF8C1A', 2.2);
-    fillStrokeCircle(ctx, -8, -8, 11, '#FFA62B', 2.2);
-    fillStrokeCircle(ctx, 10, -8, 11, '#FFA62B', 2.2);
-    // Crate slats
-    fillStrokeRoundRect(ctx, -32, -8, 64, 34, 4, '#C98340', 2.6);
-    setInk(ctx, 2);
-    ctx.beginPath();
-    ctx.moveTo(-32, 4);
-    ctx.lineTo(32, 4);
-    ctx.moveTo(-32, 16);
-    ctx.lineTo(32, 16);
-    ctx.stroke();
-  } else {
-    // Chubby Snoozing Shiba Inu wearing a cozy red scarf!
-    // Basket rim
-    fillStrokeRoundRect(ctx, -32, 2, 64, 24, 6, '#B87436', 2.6);
-    // Shiba body & head
-    fillStrokeEllipse(ctx, 4, -8, 26, 18, '#E89B42', 2.6);
-    fillStrokeCircle(ctx, -12, -20, 20, '#E89B42', 2.6);
+    // Shiba Inu dog in aviator goggles & fluttering red scarf riding the scooter!
+    inkEllipse(ctx, 480, 510, 22, 24, '#F09838', 3.5);
+    inkCircle(ctx, 472, 478, 22, '#F09838', 3.5);
+    // Pointy shiba ears
+    ctx.beginPath(); ctx.moveTo(456, 466); ctx.lineTo(452, 444); ctx.lineTo(468, 458); ctx.closePath();
+    fillStroke(ctx, '#F09838', 3);
+    ctx.beginPath(); ctx.moveTo(488, 466); ctx.lineTo(494, 444); ctx.lineTo(476, 458); ctx.closePath();
+    fillStroke(ctx, '#F09838', 3);
     // Cream cheeks
-    fillStrokeEllipse(ctx, -12, -12, 15, 10, '#FFF5E1', 0);
-    // Pointed Shiba ears
-    ctx.fillStyle = '#E89B42';
+    inkEllipse(ctx, 468, 486, 14, 10, '#FFF8E6', 2);
+    inkCircle(ctx, 462, 484, 3.5, INK, 0);
+    // Aviator goggles
+    inkRoundRect(ctx, 452, 466, 36, 15, 6, '#7A421D', 2.5);
+    inkCircle(ctx, 462, 473, 6, '#00E5FF', 2);
+    inkCircle(ctx, 478, 473, 6, '#00E5FF', 2);
+    // Flowing red scarf!
+    inkRoundRect(ctx, 462, 496, 26, 9, 4, '#E63946', 2.5);
     ctx.beginPath();
-    ctx.moveTo(-26, -32);
-    ctx.lineTo(-28, -48);
-    ctx.lineTo(-14, -38);
+    ctx.moveTo(486, 498); ctx.lineTo(518, 486); ctx.lineTo(514, 502); ctx.lineTo(486, 505);
     ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(2, -32);
-    ctx.lineTo(6, -48);
-    ctx.lineTo(-8, -38);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Cozy red scarf fluttering
-    fillStrokeRoundRect(ctx, -24, -4, 32, 10, 4, '#D93829', 2.2);
-    fillStrokeRoundRect(ctx, 0, -2, 18, 9, 4, '#D93829', 2);
-    // Closed snoozing eyes & button nose
-    setInk(ctx, 2.2);
-    ctx.beginPath();
-    ctx.arc(-19, -20, 4, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(-5, -20, 4, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
-    fillStrokeCircle(ctx, -12, -14, 3.2, INK, 0);
-    // Floating Zzz
-    ctx.fillStyle = '#FFF5E1';
-    ctx.font = '900 13px "Trebuchet MS", sans-serif';
-    ctx.fillText('zZ', 16, -36 + Math.sin(t * 2.5) * 3);
+    fillStroke(ctx, '#E63946', 2.5);
   }
-  ctx.restore();
-  ctx.restore();
-
-  // Potted bamboo decoy prop (bottom-left)
-  fillStrokeRoundRect(ctx, 18, 434, 34, 34, 5, '#2E6E6B', 2.4);
-  fillStrokeRect(ctx, 28, 378, 7, 56, '#4EAD5B', 2);
-  fillStrokeRect(ctx, 38, 392, 6, 42, '#62C46E', 2);
-
-  applyRisoFinish(ctx);
 }
 
-// ============================================================================
-// SCENE REGISTRY (4 Worlds × 8 Oddities = 32 Oddities)
-// ============================================================================
-export const SCENES = [
+export const WORLDS = [
   {
     id: 'kitchen',
-    number: 1,
+    name: 'Sunnyside Kitchen',
     shortName: 'Kitchen',
-    title: 'Sunnyside Kitchen',
-    caseCode: 'CASE FILE #01 · SUNNYSIDE KITCHEN',
+    accent: '#FFD426',
     draw: drawKitchenScene,
-    differences: [
-      {
-        id: 'chef-crown',
-        x: 174,
-        y: 232,
-        r: 44,
-        label: 'Royal Chef Cat',
-        callout: 'The tabby chef traded his tall toque for a glittering golden crown',
-      },
-      {
-        id: 'pizza-clock',
-        x: 316,
-        y: 146,
-        r: 48,
-        label: 'Pepperoni O’Clock',
-        callout: 'The mint wall clock turned into a hot pepperoni pizza',
-      },
-      {
-        id: 'duck-toaster',
-        x: 452,
-        y: 268,
-        r: 46,
-        label: 'Toaster Quack',
-        callout: 'Someone swapped buttered sourdough for a bright yellow rubber duck',
-      },
-      {
-        id: 'meow-carton',
-        x: 268,
-        y: 400,
-        r: 40,
-        label: 'Meow Carton',
-        callout: 'Blue MILK carton mysteriously rebranded into pink MEOW milk',
-      },
-      {
-        id: 'pancake-tower',
-        x: 118,
-        y: 392,
-        r: 48,
-        label: 'Pancake Skyscraper',
-        callout: 'A humble short stack doubled into a cherry-topped tower',
-      },
-      {
-        id: 'kettle-paint',
-        x: 564,
-        y: 286,
-        r: 44,
-        label: 'Kettle Repaint',
-        callout: 'Red polka-dot kettle went cobalt blue with bold marigold stripes',
-      },
-      {
-        id: 'missing-bird',
-        x: 166,
-        y: 160,
-        r: 36,
-        label: 'Flown Songbird',
-        callout: 'The blue morning songbird vanished from the sunny windowsill',
-      },
-      {
-        id: 'heart-apron',
-        x: 568,
-        y: 132,
-        r: 44,
-        label: 'Whisk & Heart Apron',
-        callout: 'Teal apron swapped to marigold with a giant heart pocket and whisk',
-      },
+    diffs: [
+      { id: 'k1', x: 132, y: 112, r: 54, label: 'Octopus cookie heist!', note: 'Tentacle raiding the lime jar' },
+      { id: 'k2', x: 300, y: 146, r: 48, label: 'Incognito cactus!', note: 'Shades & mustache on windowsill' },
+      { id: 'k3', x: 496, y: 98, r: 48, label: 'Bowtie cuckoo frog!', note: 'Frog replaced the cuckoo bird' },
+      { id: 'k4', x: 130, y: 282, r: 52, label: 'Scuba teapot!', note: 'Snorkel & goggles in the kettle' },
+      { id: 'k5', x: 308, y: 302, r: 46, label: 'Duck on pancakes!', note: 'Rubber ducky stole the butter' },
+      { id: 'k6', x: 490, y: 282, r: 50, label: 'Toasted argyle socks!', note: 'Mismatched socks in the toaster' },
+      { id: 'k7', x: 112, y: 466, r: 54, label: 'Chef Ginger Cat!', note: 'Cat in toque with wooden spoon' },
+      { id: 'k8', x: 494, y: 472, r: 52, label: 'King Pineapple!', note: 'Crowned pineapple in fruit bowl' },
     ],
   },
   {
     id: 'library',
-    number: 2,
+    name: 'Midnight Library',
     shortName: 'Library',
-    title: 'Midnight Owl Library',
-    caseCode: 'CASE FILE #02 · MIDNIGHT OWL LIBRARY',
+    accent: '#A855F7',
     draw: drawLibraryScene,
-    differences: [
-      {
-        id: 'owl-shades',
-        x: 192,
-        y: 194,
-        r: 40,
-        label: 'Superstar Owl',
-        callout: 'The studious owl ditched round spectacles for turquoise star shades',
-      },
-      {
-        id: 'yarn-globe',
-        x: 424,
-        y: 292,
-        r: 48,
-        label: 'Planet Yarn',
-        callout: 'The antique desk globe became a magenta yarn ball with knitting needles',
-      },
-      {
-        id: 'cat-portrait',
-        x: 326,
-        y: 120,
-        r: 56,
-        label: 'Sir Whiskers',
-        callout: 'A monocled tuxedo cat hijacked the Victorian professor portrait',
-      },
-      {
-        id: 'book-burger',
-        x: 562,
-        y: 340,
-        r: 46,
-        label: 'Library Cheeseburger',
-        callout: 'Three classic encyclopedias turned into a triple cheeseburger',
-      },
-      {
-        id: 'orange-lamp',
-        x: 274,
-        y: 290,
-        r: 40,
-        label: 'Tangerine Lamp',
-        callout: 'Emerald banker lamp shade switched to vivid tangerine glass',
-      },
-      {
-        id: 'smiling-moon',
-        x: 108,
-        y: 116,
-        r: 42,
-        label: 'Grinning Full Moon',
-        callout: 'The thin crescent moon inflated into a cheerful smiling full moon',
-      },
-      {
-        id: 'star-rug',
-        x: 320,
-        y: 458,
-        r: 56,
-        label: 'Starburst Rug',
-        callout: 'Cream diamond parlor rug flipped to crimson with a golden star',
-      },
-      {
-        id: 'missing-scroll',
-        x: 102,
-        y: 372,
-        r: 40,
-        label: 'Missing Scroll',
-        callout: 'The wax-sealed parchment scroll disappeared from the velvet armchair',
-      },
+    diffs: [
+      { id: 'l1', x: 100, y: 104, r: 52, label: 'DJ Barn Owl!', note: 'Neon headphones & vinyl record' },
+      { id: 'l2', x: 388, y: 112, r: 52, label: 'Coffee Penguin!', note: 'Wizard portrait became a penguin' },
+      { id: 'l3', x: 528, y: 116, r: 50, label: 'Beanie Philosopher!', note: 'Propeller cap & bubblegum bust' },
+      { id: 'l4', x: 196, y: 268, r: 48, label: 'Flamingo quill!', note: 'Pink flamingo dipped in inkpot' },
+      { id: 'l5', x: 316, y: 282, r: 48, label: 'Toadstool lamp!', note: 'Mushroom cap on banker lamp' },
+      { id: 'l6', x: 420, y: 284, r: 48, label: 'Disco ball globe!', note: 'Sparkling disco ball on desk' },
+      { id: 'l7', x: 95, y: 492, r: 50, label: 'Cheeseburger tome!', note: 'Triple burger stacked on books' },
+      { id: 'l8', x: 454, y: 530, r: 58, label: 'Comic-reading hound!', note: 'Dog in pajamas reading comics' },
     ],
   },
   {
     id: 'boardwalk',
-    number: 3,
+    name: 'Sunset Boardwalk',
     shortName: 'Boardwalk',
-    title: 'Sunset Pier Boardwalk',
-    caseCode: 'CASE FILE #03 · SUNSET PIER BOARDWALK',
+    accent: '#FF6B35',
     draw: drawBoardwalkScene,
-    differences: [
-      {
-        id: 'donut-gull',
-        x: 146,
-        y: 348,
-        r: 42,
-        label: 'Donut Bandit Gull',
-        callout: 'The harbor seagull traded its silver fish for a pink frosted donut',
-      },
-      {
-        id: 'melon-buoy',
-        x: 288,
-        y: 298,
-        r: 42,
-        label: 'Watermelon Lifebuoy',
-        callout: 'The safety lifebuoy ring became a giant seeded watermelon slice',
-      },
-      {
-        id: 'cactus-cone',
-        x: 548,
-        y: 280,
-        r: 48,
-        label: 'Prickly Soft Serve',
-        callout: 'Three ice cream scoops swapped into a blooming saguaro cactus',
-      },
-      {
-        id: 'pineapple-tower',
-        x: 84,
-        y: 88,
-        r: 44,
-        label: 'Pineapple Lighthouse',
-        callout: 'A giant golden pineapple replaced the red lighthouse lantern dome',
-      },
-      {
-        id: 'heart-wheel',
-        x: 254,
-        y: 134,
-        r: 48,
-        label: 'Heart Ferris Wheel',
-        callout: 'The carnival Ferris wheel gained a vermilion heart hub and new cabins',
-      },
-      {
-        id: 'striped-sail',
-        x: 432,
-        y: 214,
-        r: 42,
-        label: 'Striped Harbor Sail',
-        callout: 'Plain cream sailboat sail switched to bold yellow-and-navy stripes',
-      },
-      {
-        id: 'dot-umbrella',
-        x: 406,
-        y: 374,
-        r: 56,
-        label: 'Polka-Dot Parasol',
-        callout: 'Coral striped sun umbrella swapped to teal with golden polka dots',
-      },
-      {
-        id: 'missing-viewer',
-        x: 212,
-        y: 388,
-        r: 40,
-        label: 'Vanished Telescope',
-        callout: 'The coin-operated brass pier viewer went missing from the deck',
-      },
+    diffs: [
+      { id: 'b1', x: 94, y: 188, r: 48, label: 'Tennis-ball cone!', note: 'Three tennis balls on waffle cone' },
+      { id: 'b2', x: 468, y: 118, r: 54, label: 'Giant duck balloon!', note: 'Rubber duck floating over sea' },
+      { id: 'b3', x: 508, y: 354, r: 56, label: 'Pizza umbrella!', note: 'Pepperoni canopy on the beach' },
+      { id: 'b4', x: 300, y: 434, r: 46, label: 'Donut lifebuoy!', note: 'Sprinkled donut on pier railing' },
+      { id: 'b5', x: 373, y: 356, r: 48, label: 'UFO sand heist!', note: 'Mini saucer beaming up bucket' },
+      { id: 'b6', x: 82, y: 416, r: 48, label: 'Captain Seagull!', note: 'Peaked cap & gold binoculars' },
+      { id: 'b7', x: 220, y: 544, r: 56, label: 'Heavyweight crab!', note: 'Crab wearing red boxing gloves' },
+      { id: 'b8', x: 516, y: 508, r: 52, label: 'Claw-machine cat!', note: 'Tuxedo cat waving inside glass' },
     ],
   },
   {
     id: 'market',
-    number: 4,
-    shortName: 'Market',
-    title: 'Lantern Night Market',
-    caseCode: 'CASE FILE #04 · LANTERN NIGHT MARKET',
-    draw: drawMarketScene,
-    differences: [
-      {
-        id: 'goldfish-ramen',
-        x: 266,
-        y: 320,
-        r: 42,
-        label: 'Goldfish Ramen',
-        callout: 'A steaming ramen bowl turned into a clear glass goldfish bowl',
-      },
-      {
-        id: 'selfie-cat',
-        x: 374,
-        y: 306,
-        r: 42,
-        label: 'Selfie Lucky Cat',
-        callout: 'The waving Maneki-neko swapped its gold coin for a glowing smartphone',
-      },
-      {
-        id: 'smiley-lantern',
-        x: 146,
-        y: 148,
-        r: 46,
-        label: 'Winking Lantern',
-        callout: 'Tall vermilion calligraphy lantern became a sunny winking smiley',
-      },
-      {
-        id: 'shiba-scooter',
-        x: 556,
-        y: 372,
-        r: 48,
-        label: 'Scooter Shiba',
-        callout: 'A snoozing Shiba Inu in a red scarf replaced the crate of oranges',
-      },
-      {
-        id: 'moon-noren',
-        x: 338,
-        y: 204,
-        r: 56,
-        label: 'Crimson Moon Curtain',
-        callout: 'Indigo wave noren curtain flipped to vermilion with golden moons',
-      },
-      {
-        id: 'gold-parasol',
-        x: 96,
-        y: 294,
-        r: 54,
-        label: 'Sunburst Parasol',
-        callout: 'Oiled-paper teal stall umbrella transformed into bright marigold',
-      },
-      {
-        id: 'missing-bao',
-        x: 432,
-        y: 322,
-        r: 40,
-        label: 'Stolen Bao Buns',
-        callout: 'The steaming bamboo basket of fluffy bao buns vanished from the counter',
-      },
-      {
-        id: 'star-sign',
-        x: 566,
-        y: 146,
-        r: 44,
-        label: 'Coral Star Sign',
-        callout: 'Hanging gold crescent eave signboard swapped to a bright coral star',
-      },
+    name: 'Lantern Night Market',
+    shortName: 'Night Market',
+    accent: '#14B8A6',
+    draw: drawNightMarketScene,
+    diffs: [
+      { id: 'n1', x: 156, y: 98, r: 48, label: 'Pufferfish lantern!', note: 'Smiling puffer on lantern string' },
+      { id: 'n2', x: 300, y: 102, r: 54, label: 'Ramen bubble bath!', note: 'Octopus bathing in ramen sign' },
+      { id: 'n3', x: 524, y: 146, r: 52, label: 'Super Banana!', note: 'Caped banana replaced koi sock' },
+      { id: 'n4', x: 114, y: 298, r: 50, label: 'DJ Lucky Cat!', note: 'Gold headphones & turntable' },
+      { id: 'n5', x: 294, y: 296, r: 50, label: 'Steamer ducklings!', note: 'Yellow ducklings in bao basket' },
+      { id: 'n6', x: 428, y: 266, r: 48, label: 'Lollipop bouquet!', note: 'Giant lollipops in chopstick jar' },
+      { id: 'n7', x: 116, y: 524, r: 54, label: 'Yellow submarine!', note: 'Mini sub in goldfish scoop tub' },
+      { id: 'n8', x: 478, y: 492, r: 54, label: 'Aviator Shiba!', note: 'Goggled dog driving the scooter' },
     ],
   },
 ];

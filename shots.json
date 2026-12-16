@@ -3,26 +3,32 @@
     "width": 1280,
     "height": 760
   },
+  "format": "jpeg",
+  "maxBytes": 262144,
   "shots": [
     {
       "file": "screenshots/1-play.jpg",
       "role": "cover",
-      "description": "Full-bleed twin-panel Breakfast Kitchen cover showing 3 visible visual gags, playful tilted ODD ONE IN! title sticker, PLAY NOW button, and 4 WORLDS · 32 ODDITIES · 120s badge"
+      "world": 0,
+      "caption": "Live gameplay cover over Sunnyside Kitchen with angled sticker title, PLAY NOW button, and comical oddities visible."
     },
     {
       "file": "screenshots/2-title.jpg",
       "role": "gameplay",
-      "description": "Active mid-round gameplay in Midnight Owl Library with spotted ink-stamp rings, witty callout ribbon, mirror crosshair, live score, streak multiplier, and timer bar"
+      "world": 1,
+      "caption": "Active spotting in Midnight Library with stamped discoveries, comic callout, streak multiplier, and twin mirror crosshair."
     },
     {
       "file": "screenshots/3-platform.jpg",
-      "role": "worlds",
-      "description": "Active gameplay in Lantern Night Market highlighting dense risograph props, world selector bar, hint pulse indicator, and spotted oddities"
+      "role": "hint-action",
+      "world": 2,
+      "caption": "Sunset Boardwalk in motion showing active hint radar pulse, score progression, and vibrant coastal props."
     },
     {
       "file": "screenshots/4-complete.jpg",
       "role": "complete",
-      "description": "Case Closed completion summary with 3-star stamp, score breakdown, confetti, and witty Case File log of discovered oddities"
+      "world": 3,
+      "caption": "Case Closed 3-star completion dossier and confetti burst over Lantern Night Market."
     }
   ]
 }

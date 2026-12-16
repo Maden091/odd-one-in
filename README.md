@@ -1,42 +1,57 @@
-[![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
-[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Maden091/odd-one-in/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
-[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Maden091/odd-one-in/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
-
 # Odd One In!
 
-![Offline Ready](https://img.shields.io/badge/offline-100%25%20static-1F7A73)
-![Worlds](https://img.shields.io/badge/worlds-4%20illustrated%20scenes-D93829)
-![Oddities](https://img.shields.io/badge/oddities-32%20visual%20gags-E8A317)
-![License](https://img.shields.io/badge/license-MIT-1C1917)
+![License: MIT](https://img.shields.io/badge/license-MIT-ffd426.svg)
+![Worlds & Oddities](https://img.shields.io/badge/content-4%20Worlds%20%C2%B7%2032%20Oddities-e63946.svg)
+![Offline Ready](https://img.shields.io/badge/runtime-100%25%20Offline%20HTML5-0b6380.svg)
 
-**Odd One In!** is a tactile, risograph-illustrated spot-the-difference browser game built with zero external dependencies. Inspect twin illustrated scenes side by side, catch absurd visual swaps before the 120-second clock expires, rack up streak multipliers, and stamp every scene's Case File closed.
+**Odd One In!** is a vivid, hand-inked browser spot-the-difference game across four colorful comic worlds packed with 32 bold, comical visual swaps.
 
-## Worlds & Oddities
+## Four Worlds, 32 Oddities
 
-1. **Sunnyside Breakfast Kitchen** — Catch a tabby chef who promoted himself to royalty, a pizza posing as a wall clock, and a rubber duck hiding in the toaster (8 oddities).
-2. **Midnight Owl Library** — Spot a stargazing owl in star-shaped shades, a Victorian portrait hijacked by a monocled cat, and a triple cheeseburger stacked among classics (8 oddities).
-3. **Sunset Pier Boardwalk** — Find a donut-stealing seagull, a watermelon lifebuoy, a potted cactus masquerading as soft serve, and a pineapple-topped lighthouse (8 oddities).
-4. **Lantern Night Market** — Uncover a goldfish swimming in a ramen bowl, a smartphone-waving lucky cat, a winking lantern, and a snoozing Shiba Inu in a scooter basket (8 oddities).
+1. **Sunnyside Kitchen** — Sunny morning kitchen with turquoise tiles, checkered linoleum, and 8 absurd surprises (octopus cookie heist, incognito cactus, bowtie cuckoo frog, scuba teapot, rubber-duck pancakes, toasted argyle socks, chef ginger cat, and King Pineapple).
+2. **Midnight Library** — Deep royal-violet library with starry gothic windows, mahogany shelves, and 8 mischievous swaps (DJ barn owl, coffee-drinking penguin portrait, propeller-beanie bust, flamingo ink quill, toadstool banker lamp, disco-ball globe, cheeseburger spellbook, and comic-reading pajama hound).
+3. **Sunset Boardwalk** — Saturated tangerine-coral sunset over electric turquoise waves with 8 coastal gags (tennis-ball ice cream cone, giant duck hot-air balloon, pepperoni pizza umbrella, sprinkled donut lifebuoy, UFO sandcastle heist, Captain Seagull, boxing-glove crab, and claw-machine cat).
+4. **Lantern Night Market** — Deep teal night sky lit by glowing vermilion and marigold paper lanterns with 8 street-market twists (pufferfish lantern, octopus ramen bubble bath, caped Super Banana, DJ Lucky Cat, dumpling-steamer ducklings, lollipop chopstick jar, yellow submarine goldfish tub, and aviator Shiba scooter).
+
+## Gameplay & Features
+
+- **Live-Gameplay Cover**: Full-bleed dual scene panels right on launch with animated props and comical swaps visible immediately.
+- **Twin-Loupe Mirror Crosshair**: Synchronized magnifying reticle across both panels for mouse and keyboard players alike.
+- **Score, Streaks & Juice**: Stamp rings, comic discovery callouts, `x2` / `x3` streak multipliers, color-shifting 120-second timer bar, 3 radar hints per world, `-5s` miss penalty with screen shake, WebAudio sound effects, confetti bursts, and a 3-star Case File completion dossier.
 
 ## Controls
 
-- **Mouse / Touch:** Move across either panel to aim the synchronized mirror crosshair; click or tap an oddity on either side.
-- **Keyboard:** Arrow keys or `WASD` to glide the mirror crosshair, `Enter` or `Space` to inspect, `H` for Hint, `P` to Pause, `M` to Mute, `R` to Restart, `1`–`4` to switch worlds.
+| Action | Mouse | Keyboard |
+| --- | --- | --- |
+| Aim mirror crosshair | Move pointer on either panel | `Arrow Keys` / `WASD` |
+| Spot oddity | Click either panel | `Space` / `Enter` |
+| Hint radar | Click **Hint** | `H` |
+| Pause / Resume | Click **Pause** | `P` / `Esc` |
+| Mute / Unmute audio | Click **Audio** | `M` |
+| Restart world | Click **Restart** | `R` |
+| Switch world | Click world tabs `1`–`4` | `1`, `2`, `3`, `4` |
 
 ## Running Locally
 
+Requires Node.js 22+ (no npm install or build step needed):
+
 ```bash
+# Play in your browser at http://127.0.0.1:4173/
 node serve.ts
-```
 
-Open `http://127.0.0.1:4173` in a desktop browser.
-
-## Validating the Entry
-
-```bash
+# Validate entry files, screenshots, and dossier integrity
 node main.ts
 ```
 
+## Project Structure
+
+- `main.ts` — Root validation and make.fun dossier entrypoint.
+- `serve.ts` — Zero-dependency local HTTP server for `game/`.
+- `game/` — Standalone offline playable game (`index.html`, `styles.css`, `app.js`, `scenes.js`, `audio.js`).
+- `screenshots/` — Four `1280x760` gameplay captures (`1-play.jpg`, `2-title.jpg`, `3-platform.jpg`, `4-complete.jpg`).
+- `shots.json` — Screenshot manifest.
+- `vendor/makefun-game.ts` — Bundled make.fun dossier library.
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
