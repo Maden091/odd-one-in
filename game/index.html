@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odd One In — Spot the Absurd Intruder</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-mode="title">
+  <div class="app-shell">
+    <!-- Slim Editorial Top HUD -->
+    <header class="topbar" aria-label="Game status and controls">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+            <rect x="2" y="4" width="11" height="20" rx="2" stroke="#181715" stroke-width="2.2" fill="#FAF6ED" />
+            <rect x="15" y="4" width="11" height="20" rx="2" stroke="#181715" stroke-width="2.2" fill="#FAF6ED" />
+            <circle cx="20.5" cy="14" r="3.4" fill="#E3472B" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">ODD ONE IN</h1>
+          <span class="scene-badge" id="scene-badge">01 / 04 · TROPICAL KITCHEN</span>
+        </div>
+      </div>
+
+      <div class="progress-cluster" aria-label="Differences found">
+        <div class="progress-dots" id="progress-dots" role="list"></div>
+        <div class="progress-count" id="progress-count">0 / 8</div>
+      </div>
+
+      <div class="hud-cluster">
+        <div class="stat-pill" title="Time remaining">
+          <svg class="ui-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="11" r="6.8" stroke="currentColor" stroke-width="1.9" />
+            <path d="M10 7.4V11L12.5 12.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M7.8 2.2H12.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          </svg>
+          <span class="stat-value" id="timer-value">02:00</span>
+        </div>
+
+        <div class="stat-pill" title="Score">
+          <span class="stat-label">PTS</span>
+          <span class="stat-value" id="score-value">0</span>
+          <span class="streak-tag" id="streak-tag" hidden>×2</span>
+        </div>
+
+        <button type="button" class="action-btn accent-outline" id="btn-hint" title="Highlight one intruder (H)">
+          <svg class="ui-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.9" />
+            <path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M9 6.6V11.4M6.6 9H11.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span>Hint</span>
+          <span class="btn-count" id="hint-count">3</span>
+        </button>
+
+        <button type="button" class="action-btn icon-only" id="btn-sound" title="Toggle sound (M)" aria-label="Toggle sound" aria-pressed="false">
+          <svg class="ui-icon icon-sound-on" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3.5 8H6.8L11.2 4.3V15.7L6.8 12H3.5V8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M14 7.4C15.1 8.5 15.1 11.5 14 12.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M16.1 5.3C18.2 7.6 18.2 12.4 16.1 14.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <svg class="ui-icon icon-sound-off" viewBox="0 0 20 20" fill="none" aria-hidden="true" hidden>
+            <path d="M3.5 8H6.8L11.2 4.3V15.7L6.8 12H3.5V8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M14 7.5L17.6 12.5M17.6 7.5L14 12.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <button type="button" class="action-btn icon-only" id="btn-reset" title="Restart scene (R)" aria-label="Restart scene">
+          <svg class="ui-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.2 10A5.8 5.8 0 1 1 6 14.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            <path d="M3.2 6.8V10.4H6.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dual-Panel Stage -->
+    <main class="stage" id="stage">
+      <div class="boards-wrap" id="boards-wrap">
+        <section class="panel-card" id="panel-left" aria-label="Original scene panel">
+          <div class="panel-bar">
+            <span class="panel-tag tag-original">ORIGINAL</span>
+            <span class="panel-note" id="left-note">Everything in its place</span>
+          </div>
+          <div class="canvas-frame">
+            <canvas id="canvas-left" width="600" height="560" aria-label="Original illustration"></canvas>
+          </div>
+        </section>
+
+        <section class="panel-card" id="panel-right" aria-label="Odd One In scene panel">
+          <div class="panel-bar">
+            <span class="panel-tag tag-odd">ODD ONE IN</span>
+            <span class="panel-note" id="right-note">Click any absurd intruder on either side</span>
+          </div>
+          <div class="canvas-frame">
+            <canvas id="canvas-right" width="600" height="560" aria-label="Modified illustration with intruders"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- Subtle floating callout toast (top-center inside stage, never blocks art) -->
+      <div class="callout-toast" id="callout-toast" role="status" aria-live="polite" hidden>
+        <span class="callout-dot" aria-hidden="true"></span>
+        <span class="callout-text" id="callout-text"></span>
+      </div>
+
+      <!-- Unobtrusive Cover Strip (visible only in title mode; leaves 100% of artwork open) -->
+      <div class="cover-ribbon" id="cover-ribbon">
+        <span class="cover-lead">8 absurd objects crashed this room. Click either panel to bust them.</span>
+        <button type="button" class="primary-btn" id="btn-start">
+          <span>PLAY NOW</span>
+          <svg class="ui-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M6.5 4.8L15 10L6.5 15.2V4.8Z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Scene Complete / Time Up Overlay -->
+      <div class="modal-scrim" id="complete-modal" role="dialog" aria-modal="true" aria-labelledby="complete-heading" hidden>
+        <div class="modal-card">
+          <div class="modal-kicker" id="complete-kicker">SCENE 01 CLEARED</div>
+          <h2 class="modal-title" id="complete-heading">All Intruders Busted</h2>
+          <p class="modal-sub" id="complete-sub">Not a single penguin, octopus, or disco ball escaped your eyes.</p>
+
+          <div class="star-row" id="star-row" aria-label="Star rating">
+            <svg class="star-svg" viewBox="0 0 28 28" fill="none"><path d="M14 2.8L17.4 9.7L25 10.8L19.5 16.1L20.8 23.7L14 20.1L7.2 23.7L8.5 16.1L3 10.8L10.6 9.7L14 2.8Z" stroke="#181715" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg class="star-svg" viewBox="0 0 28 28" fill="none"><path d="M14 2.8L17.4 9.7L25 10.8L19.5 16.1L20.8 23.7L14 20.1L7.2 23.7L8.5 16.1L3 10.8L10.6 9.7L14 2.8Z" stroke="#181715" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg class="star-svg" viewBox="0 0 28 28" fill="none"><path d="M14 2.8L17.4 9.7L25 10.8L19.5 16.1L20.8 23.7L14 20.1L7.2 23.7L8.5 16.1L3 10.8L10.6 9.7L14 2.8Z" stroke="#181715" stroke-width="2" stroke-linejoin="round"/></svg>
+          </div>
+
+          <div class="modal-stats">
+            <div class="modal-stat">
+              <span class="modal-stat-label">SCORE</span>
+              <span class="modal-stat-val" id="final-score">1,240</span>
+            </div>
+            <div class="modal-stat">
+              <span class="modal-stat-label">TIME LEFT</span>
+              <span class="modal-stat-val" id="final-time">01:18</span>
+            </div>
+            <div class="modal-stat">
+              <span class="modal-stat-label">ACCURACY</span>
+              <span class="modal-stat-val" id="final-accuracy">94%</span>
+            </div>
+          </div>
+
+          <div class="modal-roster" id="modal-roster"></div>
+
+          <div class="modal-actions">
+            <button type="button" class="primary-btn" id="btn-next-scene">NEXT SCENE</button>
+            <button type="button" class="secondary-btn" id="btn-replay-scene">REPLAY SCENE</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Scene Switcher & Keyboard Legend -->
+    <footer class="bottombar" aria-label="Scene selector and shortcuts">
+      <nav class="scene-tabs" id="scene-tabs" aria-label="Scenes"></nav>
+      <div class="key-legend" aria-hidden="true">
+        <span><kbd>H</kbd> Hint</span>
+        <span><kbd>M</kbd> Sound</span>
+        <span><kbd>R</kbd> Reset</span>
+        <span><kbd>1</kbd>–<kbd>4</kbd> Scenes</span>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

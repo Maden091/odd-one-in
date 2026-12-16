@@ -1,0 +1,16 @@
+{
+  "name": "odd-one-in",
+  "version": "1.0.0",
+  "description": "Odd One In — a comedy-first procedural spot-the-difference game where absurd intruders crash four everyday rooms.",
+  "type": "module",
+  "main": "main.ts",
+  "scripts": {
+    "start": "node main.ts",
+    "hand-in": "node main.ts",
+    "play": "node serve.ts"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

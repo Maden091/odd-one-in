@@ -1,0 +1,29 @@
+{
+  "viewport": {
+    "width": 1280,
+    "height": 760
+  },
+  "entry": "game/index.html",
+  "shots": [
+    {
+      "name": "title",
+      "query": "?shot=title",
+      "description": "Immediate two-panel cover gameplay of Scene 1 (Tropical Kitchen) with unobstructed comedic intruders."
+    },
+    {
+      "name": "play",
+      "query": "?shot=play",
+      "description": "Scene 1 active gameplay with 2 differences found, synchronized discovery rings, progress dots, and streak HUD."
+    },
+    {
+      "name": "platform",
+      "query": "?shot=platform",
+      "description": "Scene 2 (Quiet Library) showing multi-scene variety with an absurd intruder already spotted."
+    },
+    {
+      "name": "complete",
+      "query": "?shot=complete",
+      "description": "Scene completion summary card with score, accuracy, time, and next-scene progression."
+    }
+  ]
+}
