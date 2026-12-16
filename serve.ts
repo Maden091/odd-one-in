@@ -1,26 +1,28 @@
-import http from "node:http";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { createServer } from 'node:http';
+import { readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const GAME_DIR = path.join(ROOT_DIR, "game");
+const ROOT_DIR = dirname(fileURLToPath(import.meta.url));
+const GAME_DIR = join(ROOT_DIR, 'game');
 
 const MIME_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
 };
 
 function parsePort(): number {
-  const argIdx = process.argv.indexOf("--port");
-  if (argIdx !== -1 && process.argv[argIdx + 1]) {
-    const parsed = Number(process.argv[argIdx + 1]);
+  const arg = process.argv.slice(2).find((a) => /^\d+$/.test(a) || a.startsWith('--port='));
+  if (arg) {
+    const raw = arg.startsWith('--port=') ? arg.slice('--port='.length) : arg;
+    const parsed = Number(raw);
     if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) return parsed;
   }
   const envPort = Number(process.env.PORT);
@@ -28,77 +30,44 @@ function parsePort(): number {
   return 4173;
 }
 
-function resolveSafeFile(urlPathname: string): string | null {
-  const cleaned = decodeURIComponent(urlPathname.split("?")[0] || "/");
-  const relative = cleaned === "/" ? "index.html" : cleaned.replace(/^\/+/, "");
-  const fullPath = path.resolve(GAME_DIR, relative);
-  if (!fullPath.startsWith(GAME_DIR + path.sep) && fullPath !== GAME_DIR) {
-    return null;
+const port = parsePort();
+
+const server = createServer((req, res) => {
+  const rawUrl = req.url || '/';
+  const pathname = decodeURIComponent(rawUrl.split('?')[0] || '/');
+  let relPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  if (relPath.startsWith('game/')) {
+    relPath = relPath.slice('game/'.length);
   }
-  return fullPath;
-}
+  if (relPath === '') relPath = 'index.html';
 
-export function startServer(port = parsePort(), host = process.env.HOST || "127.0.0.1"): http.Server {
-  const server = http.createServer((req, res) => {
-    const method = req.method || "GET";
-    if (method !== "GET" && method !== "HEAD") {
-      res.writeHead(405, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Method Not Allowed");
+  const target = resolve(GAME_DIR, relPath);
+  if (!target.startsWith(GAME_DIR)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
+  }
+
+  try {
+    const stat = statSync(target);
+    if (!stat.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
       return;
     }
-
-    const filePath = resolveSafeFile(req.url || "/");
-    if (!filePath) {
-      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Forbidden");
-      return;
-    }
-
-    fs.stat(filePath, (err, stats) => {
-      if (err || !stats.isFile()) {
-        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-        res.end("Not Found");
-        return;
-      }
-
-      const ext = path.extname(filePath).toLowerCase();
-      const contentType = MIME_TYPES[ext] || "application/octet-stream";
-      res.writeHead(200, {
-        "Content-Type": contentType,
-        "Cache-Control": "no-store",
-      });
-
-      if (method === "HEAD") {
-        res.end();
-        return;
-      }
-
-      const stream = fs.createReadStream(filePath);
-      stream.on("error", () => {
-        if (!res.headersSent) {
-          res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-        }
-        res.end("Internal Server Error");
-      });
-      stream.pipe(res);
+    const content = readFileSync(target);
+    const mime = MIME_TYPES[extname(target).toLowerCase()] || 'application/octet-stream';
+    res.writeHead(200, {
+      'Content-Type': mime,
+      'Cache-Control': 'no-store',
     });
-  });
+    res.end(content);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
+});
 
-  server.listen(port, host, () => {
-    console.log(`Odd One In server running at http://${host}:${port}/`);
-  });
-
-  return server;
-}
-
-const isDirectRun =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (isDirectRun) {
-  const srv = startServer();
-  const shutdown = () => {
-    srv.close(() => process.exit(0));
-  };
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
-}
+server.listen(port, '127.0.0.1', () => {
+  console.log(`Odd One In server listening at http://127.0.0.1:${port}/`);
+});

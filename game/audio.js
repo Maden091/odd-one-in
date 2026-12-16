@@ -1,11 +1,6 @@
-/**
- * Procedural WebAudio synthesizer for Odd One In.
- * Produces tactile marimba/chime feedback with zero external audio assets.
- */
+// Procedural WebAudio synthesizer for Odd One In (zero external assets).
 
-const PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66];
-
-export class SoundEngine {
+export class SoundBank {
   constructor() {
     this.ctx = null;
     this.muted = false;
@@ -13,15 +8,20 @@ export class SoundEngine {
 
   ensureContext() {
     if (this.muted) return null;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!this.ctx) {
-      this.ctx = new AudioCtx();
+    if (!this.ctx && typeof window !== 'undefined') {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
     }
-    if (this.ctx.state === "suspended") {
+    if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  setMuted(next) {
+    this.muted = Boolean(next);
   }
 
   toggleMute() {
@@ -29,56 +29,101 @@ export class SoundEngine {
     return this.muted;
   }
 
-  playTone(freq, { type = "sine", start = 0, duration = 0.16, gain = 0.14, slideTo = null } = {}) {
+  playPop(streak = 1) {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    const now = ctx.currentTime;
+    const scale = [392.0, 440.0, 493.88, 587.33, 659.25, 783.99];
+    const base = scale[Math.min(Math.max(0, streak - 1), scale.length - 1)];
 
-    const now = ctx.currentTime + start;
     const osc = ctx.createOscillator();
-    const env = ctx.createGain();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(base * 0.85, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.5, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.25, now + 0.19);
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (slideTo !== null) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
-    }
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(gain, now + 0.012);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(env);
-    env.connect(ctx.destination);
-
+    osc.connect(gain);
+    gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + duration + 0.02);
-  }
+    osc.stop(now + 0.24);
 
-  playFound(streak = 1) {
-    const idx = Math.min(Math.max(0, streak - 1), PENTATONIC_HZ.length - 1);
-    const root = PENTATONIC_HZ[idx];
-    this.playTone(root, { type: "triangle", start: 0, duration: 0.15, gain: 0.16 });
-    this.playTone(root * 1.25, { type: "sine", start: 0.065, duration: 0.22, gain: 0.13 });
+    // Crisp harmonic chime ping
+    const ping = ctx.createOscillator();
+    const pingGain = ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(base * 2, now + 0.03);
+    pingGain.gain.setValueAtTime(0.001, now + 0.03);
+    pingGain.gain.linearRampToValueAtTime(0.1, now + 0.045);
+    pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    ping.connect(pingGain);
+    pingGain.connect(ctx.destination);
+    ping.start(now + 0.03);
+    ping.stop(now + 0.28);
   }
 
   playMiss() {
-    this.playTone(215, { type: "triangle", start: 0, duration: 0.14, gain: 0.14, slideTo: 130 });
-    this.playTone(150, { type: "sine", start: 0.07, duration: 0.14, gain: 0.11, slideTo: 98 });
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.linearRampToValueAtTime(118, now + 0.18);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.22);
   }
 
   playHint() {
-    this.playTone(659.25, { type: "sine", start: 0, duration: 0.18, gain: 0.1 });
-    this.playTone(987.77, { type: "sine", start: 0.09, duration: 0.26, gain: 0.11 });
-  }
-
-  playComplete() {
-    const chord = [523.25, 659.25, 783.99, 1046.5, 1174.66];
-    chord.forEach((hz, i) => {
-      this.playTone(hz, { type: "triangle", start: i * 0.075, duration: 0.34, gain: 0.13 });
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25].forEach((freq, idx) => {
+      const start = now + idx * 0.08;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.11, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.24);
     });
   }
 
-  playClick() {
-    this.playTone(460, { type: "sine", start: 0, duration: 0.045, gain: 0.06, slideTo: 380 });
+  playFanfare() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const start = now + i * 0.095;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === notes.length - 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.15, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.45);
+    });
   }
 }
