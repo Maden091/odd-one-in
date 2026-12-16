@@ -1,81 +1,99 @@
 import { accessSync, constants, cpSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readGameTree, buildDossier, htmlFacts, isRelativeRef } from './vendor/makefun-game.ts';
+import { buildDossier, htmlFacts, isRelativeRef, readGameTree } from './vendor/makefun-game.ts';
 
 const ENTRY_DIR = dirname(fileURLToPath(import.meta.url));
-
-const REQUIRED_FILES = [
-  'package.json',
-  'shots.json',
-  'README.md',
-  'LICENSE',
-  'serve.ts',
-  'game/index.html',
-  'game/styles.css',
-  'game/app.js',
-  'game/scenes.js',
-  'game/audio.js',
-];
-
-const REQUIRED_SHOTS = ['play', 'title', 'platform', 'complete'];
+const REQUIRED_GAME_FILES = ['index.html', 'styles.css', 'app.js', 'scenes.js', 'audio.js'] as const;
+const REQUIRED_SHOTS = ['1-play.jpg', '2-title.jpg', '3-platform.jpg', '4-complete.jpg'] as const;
+const EXPECTED_SHOT_WIDTH = 1280;
+const EXPECTED_SHOT_HEIGHT = 760;
+const MAX_SHOT_BYTES = 262144;
 
 const DOSSIER_CAPS = {
   text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
+  screenshots: { max: 4, max_bytes: MAX_SHOT_BYTES },
   game_max_files: 993,
   game_max_bytes: 50331648,
 };
 
-interface ShotSpec {
-  name: string;
-  file: string;
-  query: string;
+function parseJpegSize(buf: Buffer): { width: number; height: number } | null {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 8 < buf.length) {
+    if (buf[offset] !== 0xff) {
+      offset++;
+      continue;
+    }
+    const marker = buf[offset + 1]!;
+    if (marker === 0xd9 || marker === 0xda) break;
+    const segLen = buf.readUInt16BE(offset + 2);
+    if (segLen < 2) break;
+    // SOF0 / SOF1 / SOF2 markers carry image height and width
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      return {
+        height: buf.readUInt16BE(offset + 5),
+        width: buf.readUInt16BE(offset + 7),
+      };
+    }
+    offset += 2 + segLen;
+  }
+  return null;
 }
 
-interface ShotsManifest {
-  viewport: { width: number; height: number };
-  entry: string;
-  shots: ShotSpec[];
+function validateGameFiles(gameDir: string, paths: Set<string>): void {
+  for (const rel of REQUIRED_GAME_FILES) {
+    if (!paths.has(rel)) {
+      throw new Error(`Missing required game file: game/${rel}`);
+    }
+  }
+  const indexHtml = readFileSync(join(gameDir, 'index.html'), 'utf8');
+  const facts = htmlFacts(indexHtml);
+  for (const script of facts.scripts) {
+    if (script.src && !isRelativeRef(script.src)) {
+      throw new Error(`Non-relative external script in game/index.html: src="${script.src}"`);
+    }
+  }
+  for (const link of facts.links) {
+    if (link.href && !isRelativeRef(link.href)) {
+      throw new Error(`Non-relative external link in game/index.html: href="${link.href}"`);
+    }
+  }
+  for (const resource of facts.resources) {
+    if (resource.src && !isRelativeRef(resource.src)) {
+      throw new Error(`Non-relative external <${resource.tag}> in game/index.html: src="${resource.src}"`);
+    }
+  }
 }
 
-function validateManifest(manifest: ShotsManifest): void {
-  if (manifest.viewport?.width !== 1280 || manifest.viewport?.height !== 760) {
-    throw new Error('Invalid shots.json viewport: expected 1280x760');
-  }
-  if (manifest.entry !== 'game/index.html') {
-    throw new Error('Invalid shots.json entry: expected game/index.html');
-  }
-  if (!Array.isArray(manifest.shots) || manifest.shots.length < REQUIRED_SHOTS.length) {
-    throw new Error('Invalid shots.json: expected at least 4 shot definitions');
-  }
-  const names = new Set(manifest.shots.map((s) => s.name));
-  for (const reqName of REQUIRED_SHOTS) {
-    if (!names.has(reqName)) {
-      throw new Error(`Invalid shots.json: missing required shot "${reqName}"`);
+function validateScreenshots(shotsDir: string): Array<{ file: string; bytes: number; width: number; height: number }> {
+  const report: Array<{ file: string; bytes: number; width: number; height: number }> = [];
+  for (const name of REQUIRED_SHOTS) {
+    const full = join(shotsDir, name);
+    if (!existsSync(full) || !statSync(full).isFile()) {
+      throw new Error(`Missing required screenshot: screenshots/${name}`);
     }
+    const buf = readFileSync(full);
+    if (buf.length === 0 || buf.length > MAX_SHOT_BYTES) {
+      throw new Error(`Screenshot screenshots/${name} size ${buf.length} bytes exceeds cap ${MAX_SHOT_BYTES}`);
+    }
+    const dims = parseJpegSize(buf);
+    if (!dims) {
+      throw new Error(`Screenshot screenshots/${name} is not a valid JPEG`);
+    }
+    if (dims.width !== EXPECTED_SHOT_WIDTH || dims.height !== EXPECTED_SHOT_HEIGHT) {
+      throw new Error(
+        `Screenshot screenshots/${name} has dimensions ${dims.width}x${dims.height}, expected ${EXPECTED_SHOT_WIDTH}x${EXPECTED_SHOT_HEIGHT}`,
+      );
+    }
+    report.push({ file: name, bytes: buf.length, width: dims.width, height: dims.height });
   }
-  for (const shot of manifest.shots) {
-    if (!shot.query || !shot.query.includes(`shot=${shot.name}`)) {
-      throw new Error(`Invalid shots.json query for "${shot.name}": expected ?shot=${shot.name}`);
-    }
-    if (!shot.file || !shot.file.startsWith('screenshots/')) {
-      throw new Error(`Invalid shots.json file path for "${shot.name}": expected screenshots/...`);
-    }
-    const shotPath = join(ENTRY_DIR, shot.file);
-    if (!existsSync(shotPath) || !statSync(shotPath).isFile()) {
-      throw new Error(`Missing screenshot file referenced by shots.json: ${shot.file}`);
-    }
-    const bytes = statSync(shotPath).size;
-    if (bytes === 0 || bytes > DOSSIER_CAPS.screenshots.max_bytes) {
-      throw new Error(`Screenshot ${shot.file} size ${bytes} bytes exceeds 256 KiB cap`);
-    }
-  }
+  return report;
 }
 
 function isWritableDir(dir: string): boolean {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return false;
   try {
-    if (!existsSync(dir) || !statSync(dir).isDirectory()) return false;
     accessSync(dir, constants.W_OK);
     return true;
   } catch {
@@ -83,73 +101,40 @@ function isWritableDir(dir: string): boolean {
   }
 }
 
-function main(): void {
-  const missing: string[] = [];
-  for (const rel of REQUIRED_FILES) {
-    const full = join(ENTRY_DIR, rel);
-    if (!existsSync(full) || !statSync(full).isFile()) {
-      missing.push(rel);
-    }
-  }
-  if (missing.length > 0) {
-    console.error(`Missing required entry files: ${missing.join(', ')}`);
-    process.exit(1);
-  }
+function run(): void {
+  const gameDir = join(ENTRY_DIR, 'game');
+  const shotsDir = join(ENTRY_DIR, 'screenshots');
 
-  const shotsRaw = readFileSync(join(ENTRY_DIR, 'shots.json'), 'utf8');
-  const manifest = JSON.parse(shotsRaw) as ShotsManifest;
-  validateManifest(manifest);
+  const tree = readGameTree(gameDir, DOSSIER_CAPS);
+  const pathSet = new Set(tree.files.map((f) => f.path));
+  validateGameFiles(gameDir, pathSet);
+  const screenshots = validateScreenshots(shotsDir);
 
-  // Verify index.html uses only local relative references (zero external assets)
-  const indexHtml = readFileSync(join(ENTRY_DIR, 'game/index.html'), 'utf8');
-  const facts = htmlFacts(indexHtml);
-  for (const script of facts.scripts) {
-    if (script.src !== null && !isRelativeRef(script.src)) {
-      throw new Error(`External script reference not allowed: ${script.src}`);
-    }
-  }
-  for (const link of facts.links) {
-    if (link.href !== null && !isRelativeRef(link.href)) {
-      throw new Error(`External link reference not allowed: ${link.href}`);
-    }
-  }
+  const dossierBytes = buildDossier(ENTRY_DIR, DOSSIER_CAPS);
 
-  const gameTree = readGameTree(join(ENTRY_DIR, 'game'), {
-    game_max_files: DOSSIER_CAPS.game_max_files,
-    game_max_bytes: DOSSIER_CAPS.game_max_bytes,
-  });
-
-  // Strictly validate complete dossier (game/ + screenshots/) against make.fun caps
-  const dossier = buildDossier(ENTRY_DIR, DOSSIER_CAPS);
-
-  // If invoked inside a grader sandbox with a writable /output directory, stage dossier output
-  const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
-  let stagedToOutput = false;
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+  let wroteOutput = false;
   if (isWritableDir(outputDir)) {
-    cpSync(join(ENTRY_DIR, 'game'), join(outputDir, 'game'), { recursive: true });
-    cpSync(join(ENTRY_DIR, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
+    cpSync(gameDir, join(outputDir, 'game'), { recursive: true });
+    cpSync(shotsDir, join(outputDir, 'screenshots'), { recursive: true });
     const outDossier = buildDossier(outputDir, DOSSIER_CAPS);
     writeFileSync(join(outputDir, 'dossier.json'), outDossier);
-    stagedToOutput = true;
+    wroteOutput = true;
   }
 
-  const summary = {
-    entry: 'odd-one-in-v2',
-    ok: true,
-    viewport: manifest.viewport,
-    shots: manifest.shots.map((s) => ({
-      name: s.name,
-      file: s.file,
-      bytes: statSync(join(ENTRY_DIR, s.file)).size,
-    })),
-    gameFiles: gameTree.files.length,
-    gameBytes: gameTree.totalBytes,
-    screenshotsReady: true,
-    dossierBytes: dossier.byteLength,
-    stagedToOutput,
-  };
-
-  console.log(JSON.stringify(summary, null, 2));
+  console.log(
+    JSON.stringify({
+      ok: true,
+      title: 'Odd One In!',
+      worlds: 4,
+      oddities: 32,
+      gameFiles: tree.files.length,
+      gameBytes: tree.totalBytes,
+      screenshots,
+      dossierBytes: dossierBytes.length,
+      wroteOutput,
+    }),
+  );
 }
 
-main();
+run();

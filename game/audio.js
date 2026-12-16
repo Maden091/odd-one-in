@@ -1,6 +1,6 @@
-// Procedural WebAudio synthesizer for Odd One In (zero external assets).
+// Procedural WebAudio sound effects for Odd One In! (zero external audio files)
 
-export class SoundBank {
+class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
@@ -8,20 +8,15 @@ export class SoundBank {
 
   ensureContext() {
     if (this.muted) return null;
-    if (!this.ctx && typeof window !== 'undefined') {
+    if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
-      }
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
-  }
-
-  setMuted(next) {
-    this.muted = Boolean(next);
   }
 
   toggleMute() {
@@ -29,101 +24,63 @@ export class SoundBank {
     return this.muted;
   }
 
-  playPop(streak = 1) {
+  playTone(freq, startOffset, duration, type = 'triangle', volume = 0.14, endFreq = null) {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    const scale = [392.0, 440.0, 493.88, 587.33, 659.25, 783.99];
-    const base = scale[Math.min(Math.max(0, streak - 1), scale.length - 1)];
-
+    const now = ctx.currentTime + startOffset;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(base * 0.85, now);
-    osc.frequency.exponentialRampToValueAtTime(base * 1.5, now + 0.08);
-    osc.frequency.exponentialRampToValueAtTime(base * 1.25, now + 0.19);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.24);
+    osc.stop(now + duration + 0.02);
+  }
 
-    // Crisp harmonic chime ping
-    const ping = ctx.createOscillator();
-    const pingGain = ctx.createGain();
-    ping.type = 'sine';
-    ping.frequency.setValueAtTime(base * 2, now + 0.03);
-    pingGain.gain.setValueAtTime(0.001, now + 0.03);
-    pingGain.gain.linearRampToValueAtTime(0.1, now + 0.045);
-    pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-    ping.connect(pingGain);
-    pingGain.connect(ctx.destination);
-    ping.start(now + 0.03);
-    ping.stop(now + 0.28);
+  playFind(streak = 1) {
+    const boost = Math.min(streak - 1, 6) * 48;
+    // Crisp rubber-stamp pop + ascending marimba chime
+    this.playTone(320 + boost * 0.5, 0, 0.07, 'sine', 0.16, 620 + boost);
+    this.playTone(540 + boost, 0.045, 0.16, 'triangle', 0.15, 550 + boost);
+    this.playTone(810 + boost * 1.2, 0.11, 0.24, 'sine', 0.13);
   }
 
   playMiss() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(190, now);
-    osc.frequency.linearRampToValueAtTime(118, now + 0.18);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.12, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.22);
+    // Soft comical hollow woodblock bonk
+    this.playTone(210, 0, 0.11, 'sawtooth', 0.09, 130);
+    this.playTone(145, 0.06, 0.14, 'triangle', 0.11, 92);
   }
 
   playHint() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [523.25, 659.25].forEach((freq, idx) => {
-      const start = now + idx * 0.08;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.11, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.24);
-    });
+    // Gentle radar ping
+    this.playTone(680, 0, 0.14, 'sine', 0.11, 920);
+    this.playTone(920, 0.12, 0.22, 'sine', 0.09);
   }
 
-  playFanfare() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-      const start = now + i * 0.095;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = i === notes.length - 1 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.15, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.45);
-    });
+  playClick() {
+    this.playTone(460, 0, 0.045, 'triangle', 0.08, 540);
+  }
+
+  playComplete(won = true) {
+    if (won) {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, idx) => {
+        this.playTone(f, idx * 0.085, 0.28, 'triangle', 0.14);
+      });
+    } else {
+      const notes = [392.0, 349.23, 311.13, 261.63];
+      notes.forEach((f, idx) => {
+        this.playTone(f, idx * 0.11, 0.24, 'triangle', 0.11);
+      });
+    }
   }
 }
+
+export const sound = new SoundEngine();

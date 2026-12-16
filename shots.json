@@ -3,31 +3,26 @@
     "width": 1280,
     "height": 760
   },
-  "entry": "game/index.html",
   "shots": [
     {
-      "name": "play",
       "file": "screenshots/1-play.jpg",
-      "query": "?shot=play",
-      "description": "Scene 1 Breakfast Kitchen active gameplay with 2 intruders busted, target rings, streak x2, witty callout, and mirror crosshair."
+      "role": "cover",
+      "description": "Full-bleed twin-panel Breakfast Kitchen cover showing 3 visible visual gags, playful tilted ODD ONE IN! title sticker, PLAY NOW button, and 4 WORLDS · 32 ODDITIES · 120s badge"
     },
     {
-      "name": "title",
       "file": "screenshots/2-title.jpg",
-      "query": "?shot=title",
-      "description": "Opening cover over live Scene 1 panels with oversized ODD ONE IN! headline, subtitle, and Play Now CTA."
+      "role": "gameplay",
+      "description": "Active mid-round gameplay in Midnight Owl Library with spotted ink-stamp rings, witty callout ribbon, mirror crosshair, live score, streak multiplier, and timer bar"
     },
     {
-      "name": "platform",
       "file": "screenshots/3-platform.jpg",
-      "query": "?shot=platform",
-      "description": "Scene 2 Midnight Library in deep navy and amber palette with 3 varied differences spotted."
+      "role": "worlds",
+      "description": "Active gameplay in Lantern Night Market highlighting dense risograph props, world selector bar, hint pulse indicator, and spotted oddities"
     },
     {
-      "name": "complete",
       "file": "screenshots/4-complete.jpg",
-      "query": "?shot=complete",
-      "description": "Scene 1 completion modal showing 8/8 busted, 3-star rating, score, time, accuracy, and intruder checklist."
+      "role": "complete",
+      "description": "Case Closed completion summary with 3-star stamp, score breakdown, confetti, and witty Case File log of discovered oddities"
     }
   ]
 }

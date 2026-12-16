@@ -1,42 +1,33 @@
-[![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
-[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Maden091/odd-one-in/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
-[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Maden091/odd-one-in/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+# Odd One In!
 
-# Odd One In
+![Offline Ready](https://img.shields.io/badge/offline-100%25%20static-1F7A73)
+![Worlds](https://img.shields.io/badge/worlds-4%20illustrated%20scenes-D93829)
+![Oddities](https://img.shields.io/badge/oddities-32%20visual%20gags-E8A317)
+![License](https://img.shields.io/badge/license-MIT-1C1917)
 
-A high-contrast editorial spot-the-difference game built with pure HTML5 Canvas and procedural WebAudio (zero external assets).
+**Odd One In!** is a tactile, risograph-illustrated spot-the-difference browser game built with zero external dependencies. Inspect twin illustrated scenes side by side, catch absurd visual swaps before the 120-second clock expires, rack up streak multipliers, and stamp every scene's Case File closed.
 
-## Features
+## Worlds & Oddities
 
-- **4 distinct illustrated worlds** with saturated palettes and patterned architectural detail:
-  1. **Breakfast Kitchen** (Coral & Teal)
-  2. **Midnight Library** (Prussian Navy & Warm Amber)
-  3. **Sunny Boardwalk** (Turquoise & Golden Sand)
-  4. **Lantern Night Market** (Deep Plum & Crimson)
-- **32 handcrafted differences** (8 per scene) mixing five anomaly types: absurd intruder swaps, missing objects, bold color shifts, comical size bloat, and pattern swaps.
-- **Synchronized mirror crosshair** tracking across both panels via mouse or keyboard arrows (`Arrow` keys + `Enter`/`Space`).
-- **Arcade scoring loop**: 120s timer per scene, streak multiplier (`x1`–`x6`), `-5s` miss penalty with panel shake, 3 pulsing hints per scene (`H`), accuracy tracking, star ratings, and procedural WebAudio feedback.
+1. **Sunnyside Breakfast Kitchen** — Catch a tabby chef who promoted himself to royalty, a pizza posing as a wall clock, and a rubber duck hiding in the toaster (8 oddities).
+2. **Midnight Owl Library** — Spot a stargazing owl in star-shaped shades, a Victorian portrait hijacked by a monocled cat, and a triple cheeseburger stacked among classics (8 oddities).
+3. **Sunset Pier Boardwalk** — Find a donut-stealing seagull, a watermelon lifebuoy, a potted cactus masquerading as soft serve, and a pineapple-topped lighthouse (8 oddities).
+4. **Lantern Night Market** — Uncover a goldfish swimming in a ramen bowl, a smartphone-waving lucky cat, a winking lantern, and a snoozing Shiba Inu in a scooter basket (8 oddities).
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| Click either panel | Bust an intruder |
-| `Arrow` keys + `Enter` / `Space` | Move mirror crosshair and bust |
-| `H` | Trigger pulsing hint beacon |
-| `P` / `Esc` | Pause or resume |
-| `M` | Toggle procedural audio |
-| `R` | Restart current scene |
-| `1` – `4` | Switch scenes |
+- **Mouse / Touch:** Move across either panel to aim the synchronized mirror crosshair; click or tap an oddity on either side.
+- **Keyboard:** Arrow keys or `WASD` to glide the mirror crosshair, `Enter` or `Space` to inspect, `H` for Hint, `P` to Pause, `M` to Mute, `R` to Restart, `1`–`4` to switch worlds.
 
 ## Running Locally
 
 ```bash
 node serve.ts
-# Open http://127.0.0.1:4173/
 ```
 
-Validate entry structure and manifest:
+Open `http://127.0.0.1:4173` in a desktop browser.
+
+## Validating the Entry
 
 ```bash
 node main.ts

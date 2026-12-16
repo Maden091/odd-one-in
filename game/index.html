@@ -1,216 +1,218 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Odd One In</title>
+  <title>Odd One In! — Editorial Spot-the-Difference</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
-  <div class="shell" id="app-shell">
-    <header class="topbar" aria-label="Game status">
-      <div class="brand-group">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.75"/>
-            <line x1="10.8" y1="10.8" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-            <circle cx="7" cy="7" r="1.6" fill="currentColor"/>
-          </svg>
-        </span>
-        <span class="brand-title">Odd One In</span>
-        <span class="divider" aria-hidden="true"></span>
-        <span class="scene-name" id="scene-title">1. Breakfast Kitchen</span>
+<body class="state-cover">
+  <div class="app-shell">
+    <!-- Top HUD: slim, quiet ink-and-paper chrome -->
+    <header class="hud" aria-label="Game controls and status">
+      <div class="hud-left">
+        <button id="brandBtn" class="brand-mark" type="button" title="Return to title screen">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-name">Odd One In!</span>
+        </button>
+        <nav class="world-tabs" id="worldTabs" aria-label="Choose world">
+          <button class="world-tab is-active" data-scene="0" type="button">
+            <span class="tab-num">1</span><span class="tab-label">Kitchen</span><span class="tab-done" aria-hidden="true"></span>
+          </button>
+          <button class="world-tab" data-scene="1" type="button">
+            <span class="tab-num">2</span><span class="tab-label">Library</span><span class="tab-done" aria-hidden="true"></span>
+          </button>
+          <button class="world-tab" data-scene="2" type="button">
+            <span class="tab-num">3</span><span class="tab-label">Boardwalk</span><span class="tab-done" aria-hidden="true"></span>
+          </button>
+          <button class="world-tab" data-scene="3" type="button">
+            <span class="tab-num">4</span><span class="tab-label">Market</span><span class="tab-done" aria-hidden="true"></span>
+          </button>
+        </nav>
       </div>
 
-      <div class="progress-group" aria-label="Found progress">
-        <div class="progress-dots" id="progress-dots" role="status"></div>
-        <span class="progress-count tabular" id="progress-count">0/8</span>
+      <div class="hud-center">
+        <div class="stat-pill stat-found" aria-live="polite">
+          <span class="stat-k">Found</span>
+          <span class="stat-v" id="foundValue">0 / 8</span>
+        </div>
+
+        <div class="timer-block" aria-live="polite">
+          <div class="timer-meta">
+            <span class="stat-k">Clock</span>
+            <span class="timer-val" id="timerValue">120s</span>
+          </div>
+          <div class="timer-track" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120" id="timerTrack">
+            <div class="timer-fill" id="timerFill"></div>
+          </div>
+        </div>
+
+        <div class="stat-pill stat-score">
+          <span class="stat-k">Score</span>
+          <span class="stat-v" id="scoreValue">0</span>
+        </div>
+
+        <div class="streak-chip" id="streakChip" aria-live="polite">
+          <span class="streak-val" id="streakValue">x1</span>
+        </div>
       </div>
 
-      <div class="metrics-group">
-        <div class="timer-block" id="timer-block" aria-label="Time remaining">
-          <div class="timer-row">
-            <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <circle cx="8" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M8 5.5V8.5L10.2 9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <path d="M6.2 1.8H9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-            <span class="metric-val tabular" id="timer-text">2:00</span>
-          </div>
-          <div class="timer-track" aria-hidden="true">
-            <div class="timer-fill" id="timer-fill"></div>
-          </div>
-        </div>
-
-        <div class="metric-chip" aria-label="Score">
-          <span class="metric-label">Score</span>
-          <span class="metric-val tabular" id="score-text">0</span>
-        </div>
-
-        <div class="metric-chip streak-chip" id="streak-chip" aria-label="Streak multiplier">
-          <span class="metric-label">Streak</span>
-          <span class="metric-val tabular" id="streak-text">x1</span>
-        </div>
-
-        <button type="button" class="btn-hint" id="btn-hint" title="Use a hint (H)">
-          <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M8 2a4.2 4.2 0 0 0-2.4 7.65c.45.32.7.78.75 1.35h3.3c.05-.57.3-1.03.75-1.35A4.2 4.2 0 0 0 8 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-            <path d="M6.4 13.4h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <div class="hud-right">
+        <button id="hintBtn" class="ctrl-btn ctrl-hint" type="button" title="Reveal a hint (H)">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            <line x1="11" y1="8" x2="11" y2="14"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
           </svg>
           <span>Hint</span>
-          <span class="hint-badge tabular" id="hint-count">3</span>
+          <span class="ctrl-count" id="hintCount">3</span>
+        </button>
+
+        <button id="pauseBtn" class="ctrl-btn" type="button" title="Pause game (P)" aria-label="Pause game">
+          <svg class="ico" id="pauseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+            <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+          </svg>
+        </button>
+
+        <button id="muteBtn" class="ctrl-btn" type="button" title="Toggle sound (M)" aria-label="Toggle sound">
+          <svg class="ico" id="muteIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.8 5.5a9 9 0 0 1 0 13"></path>
+          </svg>
+        </button>
+
+        <button id="restartBtn" class="ctrl-btn" type="button" title="Restart scene (R)" aria-label="Restart scene">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
         </button>
       </div>
     </header>
 
-    <main class="stage" id="stage">
-      <div class="panels-grid" id="panels-grid">
-        <section class="panel-frame" id="frame-left" aria-label="Original scene">
-          <span class="panel-tag panel-tag-left">ORIGINAL</span>
-          <canvas id="canvas-left" width="624" height="656"></canvas>
+    <!-- Main twin-panel stage -->
+    <main class="stage-wrap" id="stageWrap">
+      <div class="panels-grid" id="panelsGrid">
+        <section class="panel-frame" aria-label="Original scene">
+          <div class="panel-tag panel-tag-left">
+            <span class="tag-pill">Original</span>
+            <span class="tag-scene" id="sceneTitleLeft">World 1 · Sunnyside Kitchen</span>
+          </div>
+          <div class="canvas-holder" id="holderLeft">
+            <canvas id="canvasLeft" width="640" height="520"></canvas>
+          </div>
         </section>
 
-        <section class="panel-frame" id="frame-right" aria-label="Odd One In scene">
-          <span class="panel-tag panel-tag-right">ODD ONE IN</span>
-          <canvas id="canvas-right" width="624" height="656"></canvas>
+        <section class="panel-frame" aria-label="Altered scene">
+          <div class="panel-tag panel-tag-right">
+            <span class="tag-pill tag-pill-odd">8 Oddities</span>
+            <span class="tag-scene" id="sceneTitleRight">Spot the swaps on either side</span>
+          </div>
+          <div class="canvas-holder" id="holderRight">
+            <canvas id="canvasRight" width="640" height="520"></canvas>
+          </div>
         </section>
       </div>
 
-      <div class="callout-banner" id="callout-banner" aria-live="polite" hidden>
-        <span class="callout-type" id="callout-type">Swap</span>
-        <span class="callout-text" id="callout-text"></span>
-        <span class="callout-points tabular" id="callout-points"></span>
-      </div>
+      <!-- Cover overlay: keeps twin panels huge & visible with playful tilted sticker & bold CTA -->
+      <div class="cover-overlay" id="coverOverlay" aria-label="Title screen">
+        <div class="cover-top">
+          <div class="title-sticker">
+            <span class="sticker-tape sticker-tape-l" aria-hidden="true"></span>
+            <span class="sticker-tape sticker-tape-r" aria-hidden="true"></span>
+            <div class="sticker-kicker">Spot the Absurd</div>
+            <h1 class="cover-title">ODD ONE IN!</h1>
+          </div>
+        </div>
 
-      <!-- Title Cover Band -->
-      <div class="title-overlay" id="title-overlay">
-        <div class="title-card" role="dialog" aria-labelledby="cover-heading">
-          <div class="title-kicker">SPOT THE DIFFERENCE &middot; 4 WORLDS &middot; 32 INTRUDERS</div>
-          <h1 class="cover-heading" id="cover-heading">ODD ONE IN!</h1>
-          <p class="cover-sub" id="cover-sub">8 intruders crashed breakfast. Bust them all.</p>
-          <div class="cover-actions">
-            <button type="button" class="btn-play" id="btn-play">
-              <svg class="icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                <path d="M5 3.5L14.5 9L5 14.5V3.5Z" fill="currentColor"/>
-              </svg>
+        <div class="cover-bottom">
+          <div class="cover-deck">
+            <div class="cover-badge">4 WORLDS · 32 ODDITIES · 120s</div>
+            <button id="playNowBtn" class="play-cta" type="button">
               <span>PLAY NOW</span>
+              <svg class="cta-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="7 4 20 12 7 20 7 4"></polygon>
+              </svg>
             </button>
-            <span class="cover-key-hint">or press <kbd>Enter</kbd></span>
           </div>
         </div>
       </div>
 
-      <!-- Pause Modal -->
-      <div class="modal-backdrop" id="pause-overlay" hidden>
-        <div class="modal-card modal-compact" role="dialog" aria-labelledby="pause-heading">
-          <h2 class="modal-heading" id="pause-heading">Paused</h2>
-          <p class="modal-sub">Take a breather. The intruders will stay put.</p>
-          <div class="modal-actions">
-            <button type="button" class="btn-primary" id="btn-resume">Resume</button>
-            <button type="button" class="btn-secondary" id="btn-pause-restart">Restart scene</button>
+      <!-- Pause modal -->
+      <div class="modal-backdrop is-hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+        <div class="dossier-card pause-card">
+          <div class="dossier-stamp">PAUSED</div>
+          <h2 id="pauseHeading" class="dossier-heading">Clock Held</h2>
+          <p class="dossier-sub">Take a breather. The oddities are not going anywhere.</p>
+          <div class="dossier-actions">
+            <button id="resumeBtn" class="btn-primary" type="button">Resume</button>
+            <button id="pauseRestartBtn" class="btn-secondary" type="button">Restart World</button>
           </div>
         </div>
       </div>
 
-      <!-- Complete / Time-Up Modal -->
-      <div class="modal-backdrop" id="complete-overlay" hidden>
-        <div class="modal-card modal-complete" role="dialog" aria-labelledby="complete-heading">
-          <div class="complete-top">
+      <!-- Complete / Case File modal -->
+      <div class="modal-backdrop is-hidden" id="completeOverlay" role="dialog" aria-modal="true" aria-labelledby="completeHeading">
+        <canvas id="confettiCanvas" class="confetti-layer" width="1280" height="760" aria-hidden="true"></canvas>
+        <div class="dossier-card complete-card">
+          <div class="complete-head">
             <div>
-              <div class="complete-kicker" id="complete-kicker">Breakfast Kitchen cleared</div>
-              <h2 class="modal-heading" id="complete-heading">All 8 intruders busted</h2>
+              <div class="case-code" id="caseCode">CASE FILE #01 · SUNNYSIDE KITCHEN</div>
+              <h2 id="completeHeading" class="dossier-heading">Case Closed</h2>
             </div>
-            <div class="stars-row" id="complete-stars" aria-label="Star rating"></div>
+            <div class="dossier-stamp" id="completeStamp">VERIFIED</div>
           </div>
 
-          <div class="stats-grid">
-            <div class="stat-box">
-              <span class="stat-label">Score</span>
-              <span class="stat-value tabular" id="stat-score">0</span>
+          <div class="stars-row" id="starsRow" aria-label="Star rating">
+            <svg class="star-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.1 8.4 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.4 12 2"></polygon></svg>
+            <svg class="star-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.1 8.4 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.4 12 2"></polygon></svg>
+            <svg class="star-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.1 8.4 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.4 12 2"></polygon></svg>
+          </div>
+
+          <div class="summary-stats">
+            <div class="sum-box">
+              <span class="sum-k">Oddities</span>
+              <span class="sum-v" id="sumFound">8 / 8</span>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">Time left</span>
-              <span class="stat-value tabular" id="stat-time">0:00</span>
+            <div class="sum-box">
+              <span class="sum-k">Time Left</span>
+              <span class="sum-v" id="sumTime">74s</span>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">Accuracy</span>
-              <span class="stat-value tabular" id="stat-accuracy">100%</span>
+            <div class="sum-box">
+              <span class="sum-k">Best Streak</span>
+              <span class="sum-v" id="sumStreak">x5</span>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">Best streak</span>
-              <span class="stat-value tabular" id="stat-streak">x1</span>
+            <div class="sum-box sum-box-accent">
+              <span class="sum-k">Total Score</span>
+              <span class="sum-v" id="sumScore">2,480</span>
             </div>
           </div>
 
-          <div class="intruder-list-wrap">
-            <div class="intruder-list-title">Case file</div>
-            <ul class="intruder-list" id="complete-list"></ul>
+          <div class="case-log-wrap">
+            <div class="case-log-title">Evidence Log</div>
+            <ul class="case-log" id="caseLog"></ul>
           </div>
 
-          <div class="modal-actions">
-            <button type="button" class="btn-primary" id="btn-next-scene">Next scene</button>
-            <button type="button" class="btn-secondary" id="btn-replay-scene">Replay scene</button>
+          <div class="dossier-actions">
+            <button id="nextWorldBtn" class="btn-primary" type="button">Next World</button>
+            <button id="replayBtn" class="btn-secondary" type="button">Replay World</button>
           </div>
         </div>
       </div>
     </main>
 
-    <footer class="bottombar" aria-label="Scene navigation and controls">
-      <div class="scene-tabs" id="scene-tabs" role="tablist" aria-label="Scenes">
-        <button type="button" class="scene-tab is-active" data-scene="0" role="tab" aria-selected="true">
-          <span class="tab-num tabular">1</span>
-          <span class="tab-label">Kitchen</span>
-          <span class="tab-prog tabular" data-tab-prog="0">0/8</span>
-        </button>
-        <button type="button" class="scene-tab" data-scene="1" role="tab" aria-selected="false">
-          <span class="tab-num tabular">2</span>
-          <span class="tab-label">Library</span>
-          <span class="tab-prog tabular" data-tab-prog="1">0/8</span>
-        </button>
-        <button type="button" class="scene-tab" data-scene="2" role="tab" aria-selected="false">
-          <span class="tab-num tabular">3</span>
-          <span class="tab-label">Boardwalk</span>
-          <span class="tab-prog tabular" data-tab-prog="2">0/8</span>
-        </button>
-        <button type="button" class="scene-tab" data-scene="3" role="tab" aria-selected="false">
-          <span class="tab-num tabular">4</span>
-          <span class="tab-label">Night Market</span>
-          <span class="tab-prog tabular" data-tab-prog="3">0/8</span>
-        </button>
-      </div>
-
-      <div class="status-note" id="status-note">Click either panel or use arrows + Enter to bust intruders</div>
-
-      <div class="controls-group">
-        <span class="accuracy-pill tabular" id="accuracy-text" title="Click accuracy">Acc 100%</span>
-        <button type="button" class="icon-btn" id="btn-pause" title="Pause (P)">
-          <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <rect x="4" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/>
-            <rect x="9.2" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/>
-          </svg>
-          <span>Pause</span>
-          <kbd>P</kbd>
-        </button>
-        <button type="button" class="icon-btn" id="btn-restart" title="Restart scene (R)">
-          <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M13 8a5 5 0 1 1-1.35-3.42" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M13 2.8v2.6h-2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>Restart</span>
-          <kbd>R</kbd>
-        </button>
-        <button type="button" class="icon-btn" id="btn-mute" title="Toggle sound (M)" aria-pressed="false">
-          <svg class="icon" id="mute-icon-on" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 6.2h2.4L9 3.4v9.2L5.4 9.8H3V6.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-            <path d="M11.3 5.5a3.5 3.5 0 0 1 0 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <svg class="icon" id="mute-icon-off" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" hidden>
-            <path d="M3 6.2h2.4L9 3.4v9.2L5.4 9.8H3V6.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-            <path d="M11.2 6l3 4M14.2 6l-3 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <span id="mute-label">Sound</span>
-          <kbd>M</kbd>
-        </button>
+    <!-- Bottom Callout Strip: never obscures the artwork -->
+    <footer class="callout-bar" id="calloutBar" aria-live="polite">
+      <div class="callout-pill" id="calloutBadge">Ready</div>
+      <div class="callout-text" id="calloutText">Aim with mouse or arrow keys + Enter — click any difference on either panel</div>
+      <div class="callout-keys" aria-hidden="true">
+        <span class="keycap">Arrows</span>
+        <span class="keycap">Enter</span>
+        <span class="keycap">H</span>
+        <span class="keycap">P</span>
       </div>
     </footer>
   </div>

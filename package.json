@@ -1,12 +1,11 @@
 {
-  "name": "odd-one-in-v2",
-  "version": "2.0.0",
-  "private": true,
+  "name": "odd-one-in",
+  "version": "3.0.0",
+  "description": "Odd One In! — An editorial risograph spot-the-difference game with 4 illustrated worlds and 32 witty oddities.",
   "type": "module",
-  "description": "Odd One In — Editorial illustrated spot-the-difference game with 4 high-contrast worlds and 32 absurd intruders.",
+  "license": "MIT",
   "scripts": {
-    "start": "node serve.ts",
-    "verify": "node main.ts"
-  },
-  "license": "MIT"
+    "start": "node main.ts",
+    "serve": "node serve.ts"
+  }
 }
